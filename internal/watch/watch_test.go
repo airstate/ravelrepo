@@ -180,5 +180,9 @@ func TestABurstOfEditsIsOneCycle(t *testing.T) {
 	clock.Advance(time.Second)
 
 	eventually(t, func() bool { return box.count("app") == 2 }, "one restart")
+	// The server's first output can land before the watch rewrites watch.json.
+	eventually(t, func() bool { return box.status(t).Cycles == 1 }, "the cycle is recorded")
+	time.Sleep(200 * time.Millisecond)
 	assert.Equal(t, 1, box.status(t).Cycles)
+	assert.Equal(t, 2, box.count("app"))
 }

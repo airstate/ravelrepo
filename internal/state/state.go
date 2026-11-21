@@ -72,7 +72,7 @@ func (store *Store) OutputLockPath(pkg, root string) string {
 }
 func (store *Store) WatchLockPath() string  { return store.path("watch.lock") }
 func (store *Store) WatchStatePath() string { return store.path("watch.json") }
-func (store *Store) PidsPath() string       { return store.path("pids.json") }
+func (store *Store) GroupsDir() string      { return store.path("groups") }
 func (store *Store) RequestsDir() string    { return store.path("requests") }
 func (store *Store) TempDir() string        { return store.path("tmp") }
 func (store *Store) markerPath() string     { return store.path("marker") }

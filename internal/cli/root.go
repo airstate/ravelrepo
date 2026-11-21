@@ -55,12 +55,16 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer) diag.
 	if err != nil {
 		dir = "."
 	}
+	return executeIn(ctx, dir, args, stdout, stderr)
+}
+
+func executeIn(ctx context.Context, dir string, args []string, stdout, stderr io.Writer) diag.ExitCode {
 	app := &App{Stdout: stdout, Stderr: stderr, Dir: dir}
 	root := newRoot(app)
 	root.SetArgs(args)
 	root.SetOut(stdout)
 	root.SetErr(stderr)
-	err = fang.Execute(ctx, root,
+	err := fang.Execute(ctx, root,
 		fang.WithVersion(Version),
 		fang.WithoutManpage(),
 		fang.WithErrorHandler(func(_ io.Writer, _ fang.Styles, err error) { app.report(err) }),
@@ -99,7 +103,7 @@ func newRoot(app *App) *cobra.Command {
 		}
 		return app.setUp()
 	}
-	root.AddCommand(newLs(app), newRun(app))
+	root.AddCommand(newLs(app), newRun(app), newWatch(app), newStatus(app), newRestart(app), newWhy(app), newGraph(app), newCache(app), newClean(app))
 	return root
 }
 

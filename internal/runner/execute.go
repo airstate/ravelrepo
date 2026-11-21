@@ -13,6 +13,7 @@ import (
 	"github.com/social-square/ravel/internal/cache"
 	"github.com/social-square/ravel/internal/config"
 	"github.com/social-square/ravel/internal/graph"
+	"github.com/social-square/ravel/internal/groups"
 	"github.com/social-square/ravel/internal/lock"
 	"github.com/social-square/ravel/internal/supervisor"
 )
@@ -128,6 +129,7 @@ func (engine *Engine) spawn(node *graph.Node, log *taskLog) (*supervisor.Process
 		return nil, err
 	}
 	engine.processes[node.ID] = process
+	groups.Track(engine.Store.GroupsDir(), node.ID, process.Pgid, process.Done())
 	return process, nil
 }
 

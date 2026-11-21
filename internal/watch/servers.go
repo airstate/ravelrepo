@@ -7,6 +7,7 @@ import (
 
 	"github.com/social-square/ravel/internal/config"
 	"github.com/social-square/ravel/internal/graph"
+	"github.com/social-square/ravel/internal/groups"
 	"github.com/social-square/ravel/internal/runner"
 	"github.com/social-square/ravel/internal/supervisor"
 )
@@ -18,12 +19,13 @@ type server struct {
 	process     *supervisor.Process
 	state       string // running, stopped, exited, failed-deps
 	startedAt   time.Time
-	lastRestart *event
-	lastError   *event
+	lastRestart *Event
+	lastError   *Event
 	expected    bool // the current process is being stopped on purpose
 }
 
-type event struct {
+// Event is a dated message in watch.json.
+type Event struct {
 	At      time.Time `json:"at"`
 	Message string    `json:"message"`
 }
@@ -45,11 +47,12 @@ func (engine *Engine) startServer(srv *server) {
 	})
 	if err != nil {
 		srv.state = "exited"
-		srv.lastError = &event{At: engine.Clock.Now(), Message: err.Error()}
+		srv.lastError = &Event{At: engine.Clock.Now(), Message: err.Error()}
 		engine.say(srv.node.ID, "✗ could not start: %v", err)
 		return
 	}
 	srv.process, srv.state, srv.startedAt, srv.expected = process, "running", engine.Clock.Now(), false
+	groups.Track(engine.Store.GroupsDir(), srv.node.ID, process.Pgid, process.Done())
 	go func() {
 		<-process.Done()
 		engine.exits <- exited{id: srv.node.ID, process: process}
@@ -72,7 +75,7 @@ func (engine *Engine) restartServer(srv *server, cause string) {
 	started := engine.Clock.Now()
 	engine.stopServer(srv)
 	engine.startServer(srv)
-	srv.lastRestart = &event{At: started, Message: cause}
+	srv.lastRestart = &Event{At: started, Message: cause}
 	engine.say(srv.node.ID, "↻ restarted (%s) ← %s", engine.Clock.Since(started).Round(time.Millisecond), cause)
 	engine.writeStatus()
 }
@@ -90,7 +93,7 @@ func (engine *Engine) onExit(ended exited) {
 	}
 	srv.state = "exited"
 	message := fmt.Sprintf("exited with code %d", ended.process.ExitCode())
-	srv.lastError = &event{At: engine.Clock.Now(), Message: message}
+	srv.lastError = &Event{At: engine.Clock.Now(), Message: message}
 	engine.say(ended.id, "✗ %s; it starts again on its next restart (or rav restart %s)", message, ended.id)
 	if engine.Printer.JSON() {
 		_ = engine.Printer.Event("persistent_exited", map[string]any{"task": ended.id, "code": ended.process.ExitCode()})

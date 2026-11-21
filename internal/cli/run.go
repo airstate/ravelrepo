@@ -82,13 +82,15 @@ func (app *App) run(ctx context.Context, tasks []string, flags runFlags) error {
 	if flags.dry {
 		return app.printPlan(built)
 	}
+	store := state.Open(ws.Root)
+	app.warnAboutOrphans(store)
 	label, cacheDir := checkoutLabel(ws.Root), cacheDirFor(ws.Root, cfg.Cache.Dir)
 	app.Printer.Notice("%s", app.Printer.Paint(styleMuted, fmt.Sprintf("ravel · checkout %s · cache %s", label, displayPath(cacheDir))))
 
 	signalCtx, received, stop := withSignals(ctx)
 	defer stop()
 	engine := &runner.Engine{
-		Root: ws.Root, WS: ws, Config: cfg, Graph: built, Store: state.Open(ws.Root),
+		Root: ws.Root, WS: ws, Config: cfg, Graph: built, Store: store,
 		Cache:    &cache.Cache{Dir: cacheDir},
 		Reporter: &runner.PrinterReporter{Printer: app.Printer, Width: widestTask(built)},
 		Environ:  os.Environ(),

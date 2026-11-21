@@ -37,8 +37,8 @@ type ServerStatus struct {
 	State       string `json:"state"`
 	PGID        int    `json:"pgid,omitempty"`
 	UptimeMs    int64  `json:"uptimeMs,omitempty"`
-	LastRestart *event `json:"lastRestart,omitempty"`
-	LastError   *event `json:"lastError,omitempty"`
+	LastRestart *Event `json:"lastRestart,omitempty"`
+	LastError   *Event `json:"lastError,omitempty"`
 }
 
 // FreshFor is how recent a heartbeat must be for a watch to count as alive.

@@ -10,8 +10,10 @@ import (
 )
 
 var (
-	styleMuted = output.StyleMuted
-	styleError = output.StyleError
+	styleMuted  = output.StyleMuted
+	styleError  = output.StyleError
+	styleStrong = output.StyleStrong
+	styleWarn   = output.StyleWarning
 )
 
 // cacheDirFor finds the shared cache: RAVEL_CACHE_DIR, else cache.dir from

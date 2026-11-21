@@ -94,7 +94,7 @@ func (engine *Engine) init() {
 	if engine.Clock == nil {
 		engine.Clock = clockwork.NewRealClock()
 	}
-	if engine.Debounce <= 0 {
+	if engine.Debounce < 0 {
 		engine.Debounce = time.Duration(config.DefaultDebounceMs) * time.Millisecond
 	}
 	engine.tree = newTree(engine.Root, engine.Backend)
