@@ -107,13 +107,19 @@ func (app *App) run(ctx context.Context, tasks []string, flags runFlags) error {
 	if signal := received(); signal != nil {
 		return interrupted(signal)
 	}
-	for _, result := range results {
-		if result.Failed() {
-			return diag.New(diag.CodeTaskFailed, "%s %s", result.Task, result.Outcome).
-				WithSuggestion("the log is at %s", displayPath(result.Log))
+	// Name a task that failed itself, not one cancelled or blocked by it.
+	var first *runner.Result
+	for index := range results {
+		result := &results[index]
+		if result.Failed() && (first == nil || first.Outcome != runner.OutcomeFailed && result.Outcome == runner.OutcomeFailed) {
+			first = result
 		}
 	}
-	return nil
+	if first == nil {
+		return nil
+	}
+	return diag.New(diag.CodeTaskFailed, "%s %s", first.Task, first.Outcome).
+		WithSuggestion("the log is at %s", displayPath(first.Log))
 }
 
 func (app *App) printPlan(built *graph.Graph) error {
