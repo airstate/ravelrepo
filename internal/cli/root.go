@@ -99,7 +99,7 @@ func newRoot(app *App) *cobra.Command {
 		}
 		return app.setUp()
 	}
-	root.AddCommand(newLs(app))
+	root.AddCommand(newLs(app), newRun(app))
 	return root
 }
 

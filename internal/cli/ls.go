@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"charm.land/lipgloss/v2/table"
 	"github.com/spf13/cobra"
 
 	"github.com/social-square/ravel/internal/filter"
@@ -38,7 +37,7 @@ func newLs(app *App) *cobra.Command {
 			if app.Printer.JSON() {
 				return app.Printer.Document("ls", map[string]any{"packages": packages})
 			}
-			rows := table.New().Headers("PACKAGE", "PATH")
+			rows := app.newTable("PACKAGE", "PATH")
 			for _, pkg := range packages {
 				rows.Row(pkg.Name, pkg.Path)
 			}
