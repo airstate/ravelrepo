@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/social-square/ravel/internal/config/config",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path to ravel.schema.json for editor support"
+    },
+    "tasks": {
+      "additionalProperties": {
+        "properties": {
+          "dependsOn": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "description": "^task (same task in workspace dependencies), task (same package) or pkg#task"
+          },
+          "inputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "description": "Globs relative to the package. $DEFAULT$ is every non-ignored file. ! excludes. Default: [\"$DEFAULT$\"]"
+          },
+          "outputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "description": "Globs relative to the package; each must start with a literal path segment (its output root)"
+          },
+          "env": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "description": "Env var names hashed into the task; * wildcards allowed"
+          },
+          "fingerprint": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "description": "Commands whose stdout is hashed into the task (e.g. go version)"
+          },
+          "cache": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "local"
+                ]
+              }
+            ],
+            "description": "true (default): skip when up to date and use the shared cache; \"local\": no shared cache; false: always run"
+          },
+          "persistent": {
+            "type": "boolean",
+            "description": "Long-running task such as a dev server"
+          },
+          "rerunDependencies": {
+            "type": "boolean",
+            "description": "Persistent tasks in watch: re-run the transitive dependency tasks when their inputs change. Default: true"
+          },
+          "restart": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "swap",
+                  "stop-first"
+                ]
+              }
+            ],
+            "description": "Persistent tasks in watch: \"swap\", \"stop-first\" or false (default: never restarted)"
+          },
+          "stopGraceMs": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Persistent tasks: SIGINT, then SIGKILL after this many ms. Default: 10000"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "type": "object",
+      "description": "Task definitions. A key is a task name (applies to every package with that script) or pkg#task (replaces the generic task for one package)"
+    },
+    "cache": {
+      "properties": {
+        "dir": {
+          "type": "string",
+          "description": "Shared cache directory; relative to the main checkout. Default: \u003cmain checkout\u003e/.ravel-cache"
+        },
+        "maxSizeMB": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Eviction limit in MB. Default: 10240"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "watch": {
+      "properties": {
+        "debounceMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quiet time after the last event of a burst before a cycle starts. Default: 200"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "tasks"
+  ],
+  "title": "ravel.json",
+  "description": "Task configuration for ravel, this repo's task runner. See tools/ravel/docs/config.md."
+}
