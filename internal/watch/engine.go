@@ -3,9 +3,7 @@ package watch
 import (
 	"context"
 	"fmt"
-	"os"
-	"os/signal"
-	"syscall"
+	"sync/atomic"
 	"time"
 
 	"github.com/jonboulle/clockwork"
@@ -22,10 +20,6 @@ import (
 	"github.com/social-square/ravel/internal/workspace"
 )
 
-// HeartbeatInterval is how often watch.json proves the watch is alive; it is
-// the only timer that fires while nothing changes.
-const HeartbeatInterval = 10 * time.Second
-
 // Engine is one rav watch.
 type Engine struct {
 	Root     string
@@ -39,9 +33,6 @@ type Engine struct {
 	Backend  backend.Backend
 	Clock    clockwork.Clock
 	Debounce time.Duration
-	// Requests, when set, delivers rav restart requests (SIGUSR1 in
-	// production; a channel in tests).
-	Requests <-chan struct{}
 
 	ws         *workspace.Workspace
 	cfg        *config.Config
@@ -55,6 +46,8 @@ type Engine struct {
 	ownDirty   map[string]bool   // row-4 servers whose own inputs changed
 	reload     bool
 	exits      chan exited
+	restarts   chan string // rav restart, from the control socket
+	snapshot   atomic.Pointer[Status]
 	cycles     int
 	events     int
 	dropped    int
@@ -72,10 +65,12 @@ func (engine *Engine) Run(ctx context.Context) error {
 			WithSuggestion("rav status shows it; stop it before starting another")
 	}
 	defer release()
-	if err := refuseIfOtherEnvironmentWatches(engine.Root, engine.Clock); err != nil {
+	engine.init()
+	closeControl, err := engine.serveControl(ctx)
+	if err != nil {
 		return err
 	}
-	engine.init()
+	defer closeControl()
 	if err := engine.load(); err != nil {
 		return err
 	}
@@ -85,7 +80,7 @@ func (engine *Engine) Run(ctx context.Context) error {
 	engine.initialCycle(ctx)
 	defer func() {
 		engine.stopAllServers()
-		engine.writeStatus()
+		engine.publishStatus()
 	}()
 	return engine.loop(ctx)
 }
@@ -103,25 +98,12 @@ func (engine *Engine) init() {
 	engine.dirty = map[string]bool{}
 	engine.ownDirty = map[string]bool{}
 	engine.exits = make(chan exited, 64)
+	engine.restarts = make(chan string, 16)
+	engine.publishStatus()
 	engine.startedAt = engine.Clock.Now()
 }
 
 func (engine *Engine) loop(ctx context.Context) error {
-	usr1 := make(chan os.Signal, 1)
-	signal.Notify(usr1, syscall.SIGUSR1)
-	defer signal.Stop(usr1)
-	requests := engine.Requests
-	if requests == nil {
-		bridge := make(chan struct{}, 1)
-		go func() {
-			for range usr1 {
-				bridge <- struct{}{}
-			}
-		}()
-		requests = bridge
-	}
-	heartbeat := engine.Clock.NewTicker(HeartbeatInterval)
-	defer heartbeat.Stop()
 	var debounce clockwork.Timer
 	debounced := func() <-chan time.Time {
 		if debounce == nil {
@@ -149,10 +131,10 @@ func (engine *Engine) loop(ctx context.Context) error {
 			engine.cycle(ctx)
 		case ended := <-engine.exits:
 			engine.onExit(ended)
-		case <-requests:
-			engine.handleRequests()
-		case <-heartbeat.Chan():
-			engine.writeStatus()
+		case task := <-engine.restarts:
+			if srv, ok := engine.servers[task]; ok {
+				engine.restartServer(srv, "rav restart")
+			}
 		}
 	}
 }

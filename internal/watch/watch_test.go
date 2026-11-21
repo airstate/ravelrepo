@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/social-square/ravel/internal/fixture"
-	"github.com/social-square/ravel/internal/lock"
 	"github.com/social-square/ravel/internal/output"
 	"github.com/social-square/ravel/internal/state"
 	"github.com/social-square/ravel/internal/watch/backend"
@@ -25,7 +24,6 @@ import (
 type sandbox struct {
 	root, marks string
 	fake        *backend.Fake
-	requests    chan struct{}
 	cancel      context.CancelFunc
 	done        chan error
 }
@@ -37,7 +35,7 @@ func serverScript(marks, name string) string {
 func newSandbox(t *testing.T, devConfig string, clock clockwork.Clock) *sandbox {
 	t.Helper()
 	marks := t.TempDir()
-	box := &sandbox{root: t.TempDir(), marks: marks, fake: backend.NewFake(), requests: make(chan struct{}, 4)}
+	box := &sandbox{root: t.TempDir(), marks: marks, fake: backend.NewFake()}
 	config := `{"tasks": {
 		"build:no-check": {"dependsOn": ["^build:no-check"], "outputs": ["dist/**"]},
 		"dev": ` + devConfig + `
@@ -54,7 +52,7 @@ func newSandbox(t *testing.T, devConfig string, clock clockwork.Clock) *sandbox 
 	engine := &Engine{
 		Root: box.root, Tasks: []string{"dev"}, Filters: []string{"@x/app..."},
 		Store: state.Open(box.root), Printer: &output.Printer{Out: &bytes.Buffer{}, Err: &bytes.Buffer{}, Mode: output.ModeHuman, Now: time.Now},
-		Environ: os.Environ(), Backend: box.fake, Clock: clock, Debounce: 20 * time.Millisecond, Requests: box.requests,
+		Environ: os.Environ(), Backend: box.fake, Clock: clock, Debounce: 20 * time.Millisecond,
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	box.cancel, box.done = cancel, make(chan error, 1)
@@ -82,8 +80,7 @@ func (box *sandbox) edit(t *testing.T, rel, content string) {
 }
 
 func (box *sandbox) status(t *testing.T) Status {
-	status := Status{}
-	_ = lock.ReadJSON(state.Open(box.root).WatchStatePath(), &status)
+	status, _ := ReadStatus(box.root)
 	return status
 }
 
@@ -164,8 +161,8 @@ func TestAFailedBuildKeepsTheOldServerWithSwap(t *testing.T) {
 func TestRestartRequest(t *testing.T) {
 	box := newSandbox(t, `{"persistent": true, "dependsOn": ["build:no-check"], "stopGraceMs": 500}`, nil)
 	eventually(t, func() bool { return box.count("app") == 1 }, "app starts")
-	require.NoError(t, lock.WriteJSON(filepath.Join(state.Open(box.root).RequestsDir(), "r.json"), map[string]string{"task": "@x/app#dev"}))
-	box.requests <- struct{}{}
+	require.NoError(t, RequestRestart(box.root, "@x/app#dev"))
+	assert.Error(t, RequestRestart(box.root, "@x/app#build:no-check"), "only persistent tasks restart")
 
 	eventually(t, func() bool { return box.count("app") == 2 }, "rav restart restarts even a restart: false task")
 }
@@ -178,7 +175,7 @@ func TestABurstOfEditsIsOneCycle(t *testing.T) {
 		box.edit(t, "packages/lib/src/a.txt", strings.Repeat("x", index+1)+"\n")
 	}
 	eventually(t, func() bool { return len(box.fake.Events()) == 0 }, "every event is read")
-	require.NoError(t, clock.BlockUntilContext(context.Background(), 2)) // the heartbeat ticker and the debounce timer
+	require.NoError(t, clock.BlockUntilContext(context.Background(), 1)) // the debounce timer
 	clock.Advance(time.Second)
 
 	eventually(t, func() bool { return box.count("app") == 2 }, "one restart")

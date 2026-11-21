@@ -33,22 +33,6 @@ func Open(root string) *Store {
 	return &Store{Root: root, Dir: filepath.Join(root, DirName, Environment())}
 }
 
-// EnvironmentDirs lists every environment directory in the checkout,
-// including other environments' (for rav status).
-func EnvironmentDirs(root string) []string {
-	entries, err := os.ReadDir(filepath.Join(root, DirName))
-	if err != nil {
-		return nil
-	}
-	dirs := []string{}
-	for _, entry := range entries {
-		if entry.IsDir() {
-			dirs = append(dirs, filepath.Join(root, DirName, entry.Name()))
-		}
-	}
-	return dirs
-}
-
 func (store *Store) path(parts ...string) string {
 	return filepath.Join(append([]string{store.Dir}, parts...)...)
 }
@@ -70,12 +54,10 @@ func (store *Store) OwnerPath(pkg, root string) string {
 func (store *Store) OutputLockPath(pkg, root string) string {
 	return store.path("locks", lock.SafeName(pkg), lock.SafeName(root))
 }
-func (store *Store) WatchLockPath() string  { return store.path("watch.lock") }
-func (store *Store) WatchStatePath() string { return store.path("watch.json") }
-func (store *Store) GroupsDir() string      { return store.path("groups") }
-func (store *Store) RequestsDir() string    { return store.path("requests") }
-func (store *Store) TempDir() string        { return store.path("tmp") }
-func (store *Store) markerPath() string     { return store.path("marker") }
+func (store *Store) WatchLockPath() string { return store.path("watch.lock") }
+func (store *Store) GroupsDir() string     { return store.path("groups") }
+func (store *Store) TempDir() string       { return store.path("tmp") }
+func (store *Store) markerPath() string    { return store.path("marker") }
 
 // Now returns the file system's clock: it rewrites the marker file and
 // reads back its mtime. Host edits through a bind mount and the container's

@@ -77,7 +77,7 @@ func (engine *Engine) restartServer(srv *server, cause string) {
 	engine.startServer(srv)
 	srv.lastRestart = &Event{At: started, Message: cause}
 	engine.say(srv.node.ID, "↻ restarted (%s) ← %s", engine.Clock.Since(started).Round(time.Millisecond), cause)
-	engine.writeStatus()
+	engine.publishStatus()
 }
 
 // onExit handles a process that ended. A task that exits on its own is
@@ -98,7 +98,7 @@ func (engine *Engine) onExit(ended exited) {
 	if engine.Printer.JSON() {
 		_ = engine.Printer.Event("persistent_exited", map[string]any{"task": ended.id, "code": ended.process.ExitCode()})
 	}
-	engine.writeStatus()
+	engine.publishStatus()
 }
 
 func (engine *Engine) stopAllServers() {

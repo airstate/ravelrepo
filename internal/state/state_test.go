@@ -65,10 +65,3 @@ func TestOwnersAndWhy(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "input src/a.ts changed", why.Cause)
 }
-
-func TestEnvironmentDirs(t *testing.T) {
-	root := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(root, ".ravel", "linux-arm64"), 0o755))
-	require.NoError(t, os.MkdirAll(filepath.Join(root, ".ravel", "darwin-arm64"), 0o755))
-	assert.Len(t, EnvironmentDirs(root), 2)
-}

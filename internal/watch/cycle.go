@@ -78,7 +78,7 @@ func (engine *Engine) initialCycle(ctx context.Context) {
 		}
 		engine.startServer(srv)
 	}
-	engine.writeStatus()
+	engine.publishStatus()
 }
 
 // cycle reruns what changed and restarts what the configuration says to.
@@ -117,7 +117,7 @@ func (engine *Engine) cycle(ctx context.Context) {
 		engine.afterCycle(engine.servers[id], results, changed, stoppedFirst[id])
 	}
 	engine.ownDirty = map[string]bool{}
-	engine.writeStatus()
+	engine.publishStatus()
 }
 
 func (engine *Engine) afterCycle(srv *server, results map[string]runner.Result, changed map[string]string, stoppedFirst bool) {
