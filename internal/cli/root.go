@@ -1,0 +1,136 @@
+// Package cli wires ravel's commands. Each command file builds one cobra
+// command; this file holds what they share.
+package cli
+
+import (
+	"context"
+	"errors"
+	"io"
+	"os"
+
+	"charm.land/fang/v2"
+	"github.com/charmbracelet/x/term"
+	"github.com/spf13/cobra"
+
+	"github.com/social-square/ravel/internal/config"
+	"github.com/social-square/ravel/internal/diag"
+	"github.com/social-square/ravel/internal/output"
+	"github.com/social-square/ravel/internal/workspace"
+)
+
+// Version is set at build time by the shim (-ldflags -X).
+var Version = "dev"
+
+// App is the state every command shares.
+type App struct {
+	Printer *output.Printer
+	Stdout  io.Writer
+	Stderr  io.Writer
+	Dir     string // where ravel was started
+
+	outputFlag string
+	noColor    bool
+}
+
+// Workspace finds the checkout root and loads the workspace and config.
+func (app *App) Workspace() (*workspace.Workspace, *config.Config, error) {
+	root, err := workspace.FindRoot(app.Dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	cfg, err := config.Load(root + "/" + config.FileName)
+	if err != nil {
+		return nil, nil, err
+	}
+	ws, err := workspace.Load(root)
+	if err != nil {
+		return nil, nil, err
+	}
+	return ws, cfg, nil
+}
+
+// Execute runs ravel and returns the process exit code.
+func Execute(ctx context.Context, args []string, stdout, stderr io.Writer) diag.ExitCode {
+	dir, err := os.Getwd()
+	if err != nil {
+		dir = "."
+	}
+	app := &App{Stdout: stdout, Stderr: stderr, Dir: dir}
+	root := newRoot(app)
+	root.SetArgs(args)
+	root.SetOut(stdout)
+	root.SetErr(stderr)
+	err = fang.Execute(ctx, root,
+		fang.WithVersion(Version),
+		fang.WithoutManpage(),
+		fang.WithErrorHandler(func(_ io.Writer, _ fang.Styles, err error) { app.report(err) }),
+	)
+	if err == nil {
+		return diag.ExitOK
+	}
+	var failure *diag.Error
+	if errors.As(err, &failure) {
+		return failure.Exit
+	}
+	return diag.ExitUsage // cobra's own usage errors
+}
+
+func newRoot(app *App) *cobra.Command {
+	root := &cobra.Command{
+		Use:   "ravel",
+		Short: "Run, cache and watch this repo's tasks",
+		Long: "ravel runs package.json scripts across the pnpm workspace in dependency order,\n" +
+			"skips tasks whose inputs are unchanged, shares built outputs between the main\n" +
+			"checkout and its worktrees, and supervises dev servers in watch mode.\n\n" +
+			"Every command prints human text or JSON: --output json, or RAVEL_OUTPUT=json.",
+		Example: "  rav run build --filter=@social-square/core...\n" +
+			"  rav watch dev --filter=@social-square/core...\n" +
+			"  rav why @social-square/core#build\n" +
+			"  RAVEL_OUTPUT=json rav ls",
+		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error { return app.setUp() },
+	}
+	root.PersistentFlags().StringVar(&app.outputFlag, "output", "", "output format: human or json (default from RAVEL_OUTPUT, else human)")
+	root.PersistentFlags().BoolVar(&app.noColor, "no-color", false, "disable colour (NO_COLOR is honoured too)")
+	root.PersistentFlags().Lookup("output").NoOptDefVal = ""
+	jsonFlag := root.PersistentFlags().Bool("json", false, "shorthand for --output json")
+	root.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
+		if *jsonFlag && app.outputFlag == "" {
+			app.outputFlag = "json"
+		}
+		return app.setUp()
+	}
+	root.AddCommand(newLs(app))
+	return root
+}
+
+func (app *App) setUp() error {
+	_, noColorEnv := os.LookupEnv("NO_COLOR")
+	isTTY := false
+	if file, ok := app.Stdout.(*os.File); ok {
+		isTTY = term.IsTerminal(file.Fd())
+	}
+	mode, color, err := output.Resolve(output.Settings{
+		Flag:    app.outputFlag,
+		Env:     os.Getenv("RAVEL_OUTPUT"),
+		NoColor: app.noColor || noColorEnv,
+		IsTTY:   isTTY,
+	})
+	if err != nil {
+		app.Printer = &output.Printer{Out: app.Stdout, Err: app.Stderr, Mode: output.ModeHuman}
+		return err
+	}
+	app.Printer = &output.Printer{Out: app.Stdout, Err: app.Stderr, Mode: mode, Color: color, Now: nowFunc}
+	return nil
+}
+
+func (app *App) report(err error) {
+	if app.Printer == nil {
+		app.Printer = &output.Printer{Out: app.Stdout, Err: app.Stderr, Mode: output.ModeHuman, Now: nowFunc}
+	}
+	failure := diag.As(err)
+	var plain *diag.Error
+	if !errors.As(err, &plain) {
+		failure = diag.New(diag.CodeUsage, "%v", err).WithSuggestion("run with --help to see the usage")
+	}
+	app.Printer.Error(failure)
+}
