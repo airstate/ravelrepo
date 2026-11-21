@@ -18,7 +18,8 @@ type PrinterReporter struct {
 	indexes map[string]int
 }
 
-func (reporter *PrinterReporter) prefix(task string) string {
+// Prefix is the aligned, coloured label for a task.
+func (reporter *PrinterReporter) Prefix(task string) string {
 	reporter.mutex.Lock()
 	if reporter.indexes == nil {
 		reporter.indexes = map[string]int{}
@@ -38,7 +39,7 @@ func (reporter *PrinterReporter) TaskStarted(task string, decision string) {
 		_ = reporter.Printer.Event("task_started", map[string]any{"task": task, "decision": decision})
 		return
 	}
-	reporter.Printer.Line("%s %s", reporter.prefix(task), reporter.Printer.Paint(output.StyleMuted, "▶ "+decision))
+	reporter.Printer.Line("%s %s", reporter.Prefix(task), reporter.Printer.Paint(output.StyleMuted, "▶ "+decision))
 }
 
 // TaskLine passes one line of task output on.
@@ -47,7 +48,7 @@ func (reporter *PrinterReporter) TaskLine(task string, stream supervisor.Stream,
 		_ = reporter.Printer.Event("task_output", map[string]any{"task": task, "stream": string(stream), "line": line})
 		return
 	}
-	reporter.Printer.Line("%s %s", reporter.prefix(task), line)
+	reporter.Printer.Line("%s %s", reporter.Prefix(task), line)
 }
 
 // TaskFinished reports a task's result.
@@ -62,7 +63,7 @@ func (reporter *PrinterReporter) TaskFinished(result Result) {
 	if result.Outcome == OutcomeNoOp {
 		return
 	}
-	reporter.Printer.Line("%s %s", reporter.prefix(result.Task), reporter.status(result))
+	reporter.Printer.Line("%s %s", reporter.Prefix(result.Task), reporter.status(result))
 }
 
 func (reporter *PrinterReporter) status(result Result) string {

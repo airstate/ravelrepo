@@ -126,3 +126,19 @@ func TestUnknownPackageInDependsOn(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, `did you mean "@x/persistence"?`, diag.As(err).Suggestion)
 }
+
+func TestClosureDependentsAndSubgraph(t *testing.T) {
+	ws, cfg := load(t, sampleConfig)
+	built, err := Build(ws, cfg, []string{"dev"}, []string{"@x/core"}, false)
+	require.NoError(t, err)
+
+	closure := built.Closure([]string{"@x/core#dev"})
+	assert.True(t, closure["@x/persistence#build:no-check"])
+	assert.Equal(t, map[string]bool{"@x/bridge#build:no-check": true, "@x/core#build:no-check": true, "@x/core#dev": true},
+		built.Dependents(map[string]bool{"@x/persistence#build:no-check": true}))
+
+	sub := built.Subgraph(map[string]bool{"@x/core#build:no-check": true, "@x/bridge#build:no-check": true})
+	assert.Equal(t, []string{"@x/bridge#build:no-check", "@x/core#build:no-check"}, sub.Order)
+	assert.Empty(t, sub.Nodes["@x/bridge#build:no-check"].Deps, "the edge to a dropped node is removed")
+	assert.NotEmpty(t, built.Nodes["@x/bridge#build:no-check"].Deps, "the original graph is untouched")
+}

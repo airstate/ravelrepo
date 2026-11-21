@@ -154,11 +154,16 @@ func (engine *Engine) replay(node *graph.Node, logText []byte) {
 // taskEnv is ravel's environment with the package's and the root's
 // node_modules/.bin first on PATH, as pnpm run would set it.
 func (engine *Engine) taskEnv(node *graph.Node) []string {
-	binDirs := filepath.Join(engine.packageDir(node), "node_modules", ".bin") + string(os.PathListSeparator) +
-		filepath.Join(engine.Root, "node_modules", ".bin")
-	env := make([]string, 0, len(engine.Environ)+2)
+	return TaskEnv(engine.Root, node.Package.Dir, engine.Environ, engine.Options.ForceColor)
+}
+
+// TaskEnv builds a task's environment from ravel's.
+func TaskEnv(root, packageDir string, environ []string, forceColor bool) []string {
+	binDirs := filepath.Join(root, filepath.FromSlash(packageDir), "node_modules", ".bin") + string(os.PathListSeparator) +
+		filepath.Join(root, "node_modules", ".bin")
+	env := make([]string, 0, len(environ)+2)
 	pathSet := false
-	for _, entry := range engine.Environ {
+	for _, entry := range environ {
 		if value, ok := strings.CutPrefix(entry, "PATH="); ok {
 			entry = "PATH=" + binDirs + string(os.PathListSeparator) + value
 			pathSet = true
@@ -168,7 +173,7 @@ func (engine *Engine) taskEnv(node *graph.Node) []string {
 	if !pathSet {
 		env = append(env, "PATH="+binDirs)
 	}
-	if engine.Options.ForceColor {
+	if forceColor {
 		env = append(env, "FORCE_COLOR=1")
 	}
 	return env
