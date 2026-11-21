@@ -15,6 +15,10 @@ while [ -L "$script" ]; do
 done
 source_dir=$(cd "$(dirname "$script")/.." && pwd -P)
 
+# A login shell can reset PATH and lose Go; the official install lives here.
+if ! command -v go >/dev/null 2>&1 && [ -x /usr/local/go/bin/go ]; then
+	PATH=/usr/local/go/bin:$PATH
+fi
 if ! command -v go >/dev/null 2>&1; then
 	echo "ravel: go is not on PATH; ravel builds from source with Go $(sed -n 's/^go //p' "$source_dir/go.mod") or newer (https://go.dev/dl)" >&2
 	exit 3
