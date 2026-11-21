@@ -65,6 +65,9 @@ func (app *App) watch(ctx context.Context, tasks []string, flags watchFlags, deb
 	defer watcher.Close()
 	store := state.Open(ws.Root)
 	app.warnAboutOrphans(store)
+	if os.Getpid() == 1 {
+		app.Printer.Notice("%s", app.Printer.Paint(styleWarn, "ravel: running as PID 1; give the container an init (compose: init: true) so stray zombies are reaped"))
+	}
 	label, cacheDir := checkoutLabel(ws.Root), cacheDirFor(ws.Root, cfg.Cache.Dir)
 	app.Printer.Notice("%s", app.Printer.Paint(styleMuted, fmt.Sprintf("ravel · watch · checkout %s · cache %s · debounce %s", label, displayPath(cacheDir), debounce)))
 

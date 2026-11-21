@@ -77,7 +77,7 @@ func Start(spec Spec) (*Process, error) {
 // later signals cannot reach an unrelated group.
 func (process *Process) supervise(cmd *exec.Cmd, readers *sync.WaitGroup) {
 	waitErr := cmd.Wait()
-	for groupAlive(process.Pgid) {
+	for groupAlive(process.Pgid, cmd.Process.Pid) {
 		time.Sleep(groupPollInterval)
 	}
 	readers.Wait()
@@ -126,7 +126,7 @@ func (process *Process) signal(sig syscall.Signal) {
 	}
 }
 
-func groupAlive(pgid int) bool {
+func signalReachesGroup(pgid int) bool {
 	err := syscall.Kill(-pgid, 0)
 	return err == nil || errors.Is(err, syscall.EPERM)
 }
