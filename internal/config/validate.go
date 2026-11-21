@@ -14,7 +14,7 @@ const globMeta = "*?[{\\"
 // Validate checks the rules that the JSON shape alone cannot express. It
 // reports the first problem, in task-name order, so the result is stable.
 func Validate(config *Config) error {
-	if config.Cache.MaxSizeMB < 0 {
+	if config.Cache.MaxSizeMB != nil && *config.Cache.MaxSizeMB <= 0 {
 		return config.invalid("cache.maxSizeMB", "cache.maxSizeMB must be positive")
 	}
 	if config.Watch.DebounceMs != nil && *config.Watch.DebounceMs < 0 {
@@ -91,8 +91,9 @@ func validateOutputs(config *Config, name string, outputs []string) error {
 	return nil
 }
 
-// OutputRoot returns the first literal path segment of an output glob, the
-// unit that ravel locks and tracks ownership of.
+// OutputRoot returns the literal leading path of an output glob (dist for
+// dist/**, tmp/search-engine for itself), the unit that ravel locks and
+// tracks ownership of.
 func OutputRoot(pattern string) (string, error) {
 	switch {
 	case pattern == "":
@@ -102,11 +103,21 @@ func OutputRoot(pattern string) (string, error) {
 	case slices.Contains(strings.Split(pattern, "/"), ".."):
 		return "", errorText("must not contain ..")
 	}
-	root, _, _ := strings.Cut(pattern, "/")
-	if strings.ContainsAny(root, globMeta) {
+	segments := strings.Split(pattern, "/")
+	literal := []string{}
+	for _, segment := range segments {
+		if segment == "." || segment == "" {
+			return "", errorText("must not contain . or empty path segments")
+		}
+		if strings.ContainsAny(segment, globMeta) {
+			break
+		}
+		literal = append(literal, segment)
+	}
+	if len(literal) == 0 {
 		return "", errorText("must start with a literal directory or file name, such as dist/**")
 	}
-	return root, nil
+	return strings.Join(literal, "/"), nil
 }
 
 func validateTaskName(name string) error {

@@ -73,7 +73,10 @@ func Build(ws *workspace.Workspace, cfg *config.Config, tasks []string, packages
 		return nil, diag.New(diag.CodeInternal, "order the task graph: %v", err).Wrap(err)
 	}
 	builder.graph.Order = order
-	return builder.graph, builder.checkPersistentEdges()
+	if err := builder.checkPersistentEdges(); err != nil {
+		return nil, err
+	}
+	return builder.graph, builder.checkOutputRoots()
 }
 
 type builder struct {
@@ -182,6 +185,34 @@ func (b *builder) edgeError(from, to string, err error) error {
 
 // checkPersistentEdges rejects a non-persistent task that waits for a
 // persistent one, which never finishes.
+// checkOutputRoots refuses two tasks of one package whose output roots nest
+// (dist and dist/types): each would own files the other writes, and neither
+// owner record would notice. Equal roots are fine: they share one record.
+func (b *builder) checkOutputRoots() error {
+	type claim struct{ task, root string }
+	byPackage := map[string][]claim{}
+	for _, id := range b.graph.Order {
+		node := b.graph.Nodes[id]
+		for _, glob := range node.Def.Outputs {
+			if strings.HasPrefix(glob, "!") {
+				continue
+			}
+			root, err := config.OutputRoot(glob)
+			if err != nil {
+				continue // validation reports it
+			}
+			for _, other := range byPackage[node.Package.Dir] {
+				if other.task != id && other.root != root && (strings.HasPrefix(root, other.root+"/") || strings.HasPrefix(other.root, root+"/")) {
+					return diag.New(diag.CodeConfigInvalid, "%s writes %s and %s writes %s, which nest", other.task, other.root, id, root).
+						At(b.cfg.Path, 0).WithSuggestion("give both the same output root, or roots that do not contain each other")
+				}
+			}
+			byPackage[node.Package.Dir] = append(byPackage[node.Package.Dir], claim{task: id, root: root})
+		}
+	}
+	return nil
+}
+
 func (b *builder) checkPersistentEdges() error {
 	for _, id := range b.graph.Order {
 		node := b.graph.Nodes[id]

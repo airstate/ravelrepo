@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"github.com/social-square/ravel/internal/lock"
 )
@@ -81,10 +82,28 @@ func (cache *Cache) Prune(maxBytes int64) (int, error) {
 		deleted++
 	}
 	_ = os.RemoveAll(cache.trashRoot())
+	cache.removeStaleStaging()
 	return deleted, nil
 }
 
 // Clear deletes every entry.
 func (cache *Cache) Clear() (int, error) {
 	return cache.Prune(-1)
+}
+
+// staleStagingAge is how old a staging directory must be to belong to a
+// store that was killed rather than one still running.
+const staleStagingAge = time.Hour
+
+// removeStaleStaging deletes staging directories a killed store left in tmp/.
+func (cache *Cache) removeStaleStaging() {
+	entries, err := os.ReadDir(cache.tempRoot())
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if info, err := entry.Info(); err == nil && time.Since(info.ModTime()) > staleStagingAge {
+			_ = os.RemoveAll(filepath.Join(cache.tempRoot(), entry.Name()))
+		}
+	}
 }

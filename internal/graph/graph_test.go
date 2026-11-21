@@ -142,3 +142,20 @@ func TestClosureDependentsAndSubgraph(t *testing.T) {
 	assert.Empty(t, sub.Nodes["@x/bridge#build:no-check"].Deps, "the edge to a dropped node is removed")
 	assert.NotEmpty(t, built.Nodes["@x/bridge#build:no-check"].Deps, "the original graph is untouched")
 }
+
+func TestNestedOutputRootsInOnePackageAreRefused(t *testing.T) {
+	ws, cfg := load(t, `{"tasks": {
+		"build": {"outputs": ["dist/**"]},
+		"build:no-check": {"outputs": ["dist/types/**"]}
+	}}`)
+	_, err := Build(ws, cfg, []string{"build", "build:no-check"}, []string{"@x/core"}, false)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "nest")
+
+	ws, cfg = load(t, `{"tasks": {
+		"build": {"outputs": ["tmp/a/**"]},
+		"build:no-check": {"outputs": ["tmp/b/**"]}
+	}}`)
+	_, err = Build(ws, cfg, []string{"build", "build:no-check"}, []string{"@x/core"}, false)
+	assert.NoError(t, err, "sibling roots under one directory are apart")
+}

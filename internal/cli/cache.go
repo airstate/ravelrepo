@@ -59,10 +59,7 @@ func (app *App) cacheCommand(name, short string, act func(*cache.Cache, *config.
 }
 
 func maxSizeMB(cfg *config.Config) int {
-	if cfg.Cache.MaxSizeMB > 0 {
-		return cfg.Cache.MaxSizeMB
-	}
-	return config.DefaultMaxSizeMB
+	return cfg.Cache.MaxSizeMBOrDefault()
 }
 
 func megabytes(bytes int64) string { return fmt.Sprintf("%.1f MB", float64(bytes)/(1<<20)) }

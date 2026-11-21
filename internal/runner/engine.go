@@ -51,6 +51,9 @@ type Result struct {
 	DurationMs int64   `json:"durationMs"`
 	ExitCode   int     `json:"exitCode,omitempty"`
 	Log        string  `json:"log,omitempty"`
+	// Internal is set when ravel itself failed (a walk, a hash, a restore),
+	// not the task's script.
+	Internal bool `json:"internal,omitempty"`
 }
 
 // Failed reports whether the outcome is a failure.

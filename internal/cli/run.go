@@ -103,6 +103,9 @@ func (app *App) run(ctx context.Context, tasks []string, flags runFlags) error {
 	if err != nil {
 		return err
 	}
+	if !flags.noCache {
+		_, _ = engine.Cache.Prune(int64(maxSizeMB(cfg)) << 20) // the cache's size limit
+	}
 	app.summarise(results)
 	if signal := received(); signal != nil {
 		return interrupted(signal)
@@ -118,8 +121,14 @@ func (app *App) run(ctx context.Context, tasks []string, flags runFlags) error {
 	if first == nil {
 		return nil
 	}
-	return diag.New(diag.CodeTaskFailed, "%s %s", first.Task, first.Outcome).
-		WithSuggestion("the log is at %s", displayPath(first.Log))
+	if first.Internal {
+		return diag.New(diag.CodeInternal, "%s: %s", first.Task, first.Cause)
+	}
+	failure := diag.New(diag.CodeTaskFailed, "%s %s", first.Task, first.Outcome)
+	if first.Log != "" {
+		failure = failure.WithSuggestion("the log is at %s", displayPath(first.Log))
+	}
+	return failure
 }
 
 func (app *App) printPlan(built *graph.Graph) error {

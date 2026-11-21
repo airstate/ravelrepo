@@ -50,9 +50,11 @@ host and a Linux container build different outputs.
 `$DEFAULT$` is every file git would not ignore: every `.gitignore` from the repo
 root down, plus `.git/info/exclude`. `node_modules` and `.git` are never
 entered, nor a directory with its own `.git` entry (a nested worktree). An
-explicit glob reaches an ignored file only when its literal prefix names it:
-`.env*` at the package root matches a gitignored `.env`, while `**/*.go` still
-skips a gitignored `tmp/`. Declared outputs are never inputs.
+explicit glob matches ignored files, but enters an ignored directory only
+when its literal prefix names that directory: `.env*` at the package root
+matches a gitignored `.env`, and `**/*.go` matches a gitignored
+`src/local.go`, but still skips a gitignored `tmp/`. Declared outputs are
+never inputs.
 
 - **Symlinks:** a link to a file hashes its target's content. A link to a
   directory inside the repo is followed once (a visited set stops cycles). A

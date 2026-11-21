@@ -191,6 +191,7 @@ func (engine *Engine) finish(node *graph.Node, started time.Time, result Result,
 	if err != nil {
 		result.Outcome = OutcomeFailed
 		result.Cause = err.Error()
+		result.Internal = true
 	}
 	engine.writeWhy(node, result)
 	return result

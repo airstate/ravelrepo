@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -170,4 +172,48 @@ func TestDebouncePrecedence(t *testing.T) {
 	assert.Equal(t, 70*time.Millisecond, got)
 	got, _ = debounceFor(0, true, cfg)
 	assert.Equal(t, time.Duration(0), got, "an explicit --debounce 0 wins")
+}
+
+func TestUsageErrorsInJSONModePrintAnErrorDocument(t *testing.T) {
+	root := sampleWorkspace(t)
+	for _, args := range [][]string{{"run", "--json"}, {"run", "--json", "--bogus", "build"}, {"run", "--output", "json", "--bogus", "build"}} {
+		stdout, _, code := rav(t, root, args...)
+		assert.Equal(t, diag.ExitUsage, code, args)
+		assert.Equal(t, "ravel/error@1", document(t, stdout)["schema"], args)
+	}
+	t.Setenv("RAVEL_OUTPUT", "json")
+	stdout, _, _ := rav(t, root, "run", "--bogus", "build")
+	assert.Equal(t, "ravel/error@1", document(t, stdout)["schema"])
+}
+
+func TestAnInternalErrorExitsThreeWithItsCause(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads a file with mode 000")
+	}
+	root := sampleWorkspace(t)
+	locked := filepath.Join(root, "packages/lib/src/locked.txt")
+	require.NoError(t, os.WriteFile(locked, []byte("x"), 0o000))
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o644) })
+
+	stdout, _, code := rav(t, root, "run", "build", "--filter=@x/lib", "--json")
+	assert.Equal(t, diag.ExitEnvironment, code)
+	lines := strings.Split(strings.TrimSpace(stdout), "\n")
+	failure := document(t, lines[len(lines)-1])["error"].(map[string]any)
+	assert.Equal(t, string(diag.CodeInternal), failure["code"])
+	assert.NotContains(t, failure, "suggestion", "no empty log path")
+}
+
+func TestARunPrunesTheCacheToItsLimit(t *testing.T) {
+	root := fixture.Write(t, fixture.Workspace{
+		Config:   `{"tasks": {"build": {"outputs": ["dist/**"]}}, "cache": {"maxSizeMB": 1}}`,
+		Files:    map[string]string{".gitignore": "dist/\n.ravel/\n"},
+		Packages: []fixture.Package{{Name: "@x/big", Dir: "packages/big", Scripts: map[string]string{"build": "mkdir -p dist && head -c 600000 /dev/urandom > dist/blob"}, Files: map[string]string{"src/a.txt": "1"}}},
+	})
+	t.Setenv("RAVEL_CACHE_DIR", t.TempDir())
+	rav(t, root, "run", "build")
+	fixture.File(t, root, "packages/big/src/a.txt", "2")
+	rav(t, root, "run", "build")
+
+	stdout, _, _ := rav(t, root, "cache", "path", "--json")
+	assert.EqualValues(t, 1, document(t, stdout)["entries"], "two 600 KB entries exceed 1 MB: the older one goes")
 }

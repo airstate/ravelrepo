@@ -32,7 +32,7 @@ func (config *Config) Line(keyPath string) int {
 // CacheSettings configures the shared output cache.
 type CacheSettings struct {
 	Dir       string `json:"dir,omitempty" jsonschema:"description=Shared cache directory; relative to the main checkout. Default: <main checkout>/.ravel-cache"`
-	MaxSizeMB int    `json:"maxSizeMB,omitempty" jsonschema:"minimum=1,description=Eviction limit in MB. Default: 10240"`
+	MaxSizeMB *int   `json:"maxSizeMB,omitempty" jsonschema:"minimum=1,description=Eviction limit in MB. Default: 10240"`
 }
 
 // WatchSettings configures rav watch.
@@ -177,8 +177,8 @@ func (settings WatchSettings) DebounceMsOrDefault() int {
 
 // MaxSizeMBOrDefault returns the cache size limit.
 func (settings CacheSettings) MaxSizeMBOrDefault() int {
-	if settings.MaxSizeMB == 0 {
+	if settings.MaxSizeMB == nil {
 		return DefaultMaxSizeMB
 	}
-	return settings.MaxSizeMB
+	return *settings.MaxSizeMB
 }

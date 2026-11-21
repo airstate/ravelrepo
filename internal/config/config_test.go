@@ -128,17 +128,21 @@ func TestPersistentOwnInputsAreAllowedInRowFour(t *testing.T) {
 	assert.Nil(t, failure)
 }
 
-func TestOutputRoot(t *testing.T) {
-	cases := map[string]string{
-		"dist/**":              "dist",
-		".next/**":             ".next",
-		"tmp/search-engine":    "tmp",
-		"out":                  "out",
-		".next/_events_*.json": ".next",
+func TestAZeroCacheSizeIsRejectedNotDefaulted(t *testing.T) {
+	_, failure := parseAndValidate(t, `{"tasks": {}, "cache": {"maxSizeMB": 0}}`)
+	require.NotNil(t, failure)
+	assert.Contains(t, failure.Message, "cache.maxSizeMB must be positive")
+}
+
+func TestOutputRootIsTheLiteralLeadingPath(t *testing.T) {
+	cases := map[string]string{"dist/**": "dist", "tmp/search-engine": "tmp/search-engine", "tmp/a/**": "tmp/a", ".next/**/*.js": ".next"}
+	for glob, root := range cases {
+		got, err := OutputRoot(glob)
+		require.NoError(t, err, glob)
+		assert.Equal(t, root, got, glob)
 	}
-	for pattern, root := range cases {
-		got, err := OutputRoot(pattern)
-		require.NoError(t, err, pattern)
-		assert.Equal(t, root, got, pattern)
+	for _, glob := range []string{"./dist/**", "dist//x", "**/*.js", "../x"} {
+		_, err := OutputRoot(glob)
+		assert.Error(t, err, glob)
 	}
 }

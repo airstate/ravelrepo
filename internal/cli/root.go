@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"strings"
 
 	"charm.land/fang/v2"
 	"github.com/charmbracelet/x/term"
@@ -30,6 +31,7 @@ type App struct {
 
 	outputFlag string
 	noColor    bool
+	rawArgs    []string
 }
 
 // Workspace finds the checkout root and loads the workspace and config.
@@ -59,7 +61,7 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer) diag.
 }
 
 func executeIn(ctx context.Context, dir string, args []string, stdout, stderr io.Writer) diag.ExitCode {
-	app := &App{Stdout: stdout, Stderr: stderr, Dir: dir}
+	app := &App{Stdout: stdout, Stderr: stderr, Dir: dir, rawArgs: args}
 	root := newRoot(app)
 	root.SetArgs(args)
 	root.SetOut(stdout)
@@ -129,7 +131,13 @@ func (app *App) setUp() error {
 
 func (app *App) report(err error) {
 	if app.Printer == nil {
-		app.Printer = &output.Printer{Out: app.Stdout, Err: app.Stderr, Mode: output.ModeHuman, Now: nowFunc}
+		// cobra rejects bad flags and arguments before setUp runs, so the
+		// mode comes from the raw arguments and RAVEL_OUTPUT here.
+		mode := output.ModeHuman
+		if jsonRequested(app.rawArgs, os.Getenv("RAVEL_OUTPUT")) {
+			mode = output.ModeJSON
+		}
+		app.Printer = &output.Printer{Out: app.Stdout, Err: app.Stderr, Mode: mode, Now: nowFunc}
 	}
 	failure := diag.As(err)
 	if failure.Code == diag.CodeInterrupted && !app.Printer.JSON() {
@@ -141,4 +149,22 @@ func (app *App) report(err error) {
 		failure = diag.New(diag.CodeUsage, "%v", err).WithSuggestion("run with --help to see the usage")
 	}
 	app.Printer.Error(failure)
+}
+
+// jsonRequested finds --json, --output json or --output=json in raw
+// arguments, else RAVEL_OUTPUT=json. A flag wins over the environment.
+func jsonRequested(args []string, env string) bool {
+	for index, arg := range args {
+		switch {
+		case arg == "--":
+			return env == "json"
+		case arg == "--json", arg == "--output=json":
+			return true
+		case strings.HasPrefix(arg, "--output="):
+			return false
+		case arg == "--output" && index+1 < len(args):
+			return args[index+1] == "json"
+		}
+	}
+	return env == "json"
 }

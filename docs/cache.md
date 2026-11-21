@@ -35,11 +35,12 @@ are stored, not empty directories.
 
 ## Eviction
 
-After a run, ravel sums the entries' `meta.json` sizes (no running index: a
+After each `rav run`, ravel sums the entries' `meta.json` sizes (no running index: a
 host and a container can share the directory, and `flock` does not cross that
 boundary). Over `cache.maxSizeMB`, it deletes the least recently used entries;
 a restore touches `meta.json`. Deletion renames into `trash/` first, so a reader
-holding an open file keeps it.
+holding an open file keeps it. Staging directories older than an hour in
+`tmp/`, left by a store that was killed, are deleted too.
 
 ```sh
 rav cache path     # the directory, entry count and size
