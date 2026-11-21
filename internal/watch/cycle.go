@@ -122,6 +122,7 @@ func (engine *Engine) cycle(ctx context.Context) {
 		engine.afterCycle(engine.servers[id], results, changed, stoppedFirst[id])
 	}
 	engine.ownDirty = map[string]bool{}
+	engine.cyclesDone++
 	engine.publishStatus()
 }
 

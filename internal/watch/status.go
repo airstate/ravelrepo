@@ -20,7 +20,8 @@ type Status struct {
 	Watches     int            `json:"watches"`
 	EventsSeen  int            `json:"eventsSeen"`
 	Dropped     int            `json:"eventsDropped"`
-	Cycles      int            `json:"cycles"`
+	Cycles      int            `json:"cycles"`     // started
+	CyclesDone  int            `json:"cyclesDone"` // finished: every restart of the cycle is done
 	Tasks       []ServerStatus `json:"tasks"`
 }
 
@@ -39,7 +40,7 @@ type ServerStatus struct {
 func (engine *Engine) publishStatus() {
 	status := Status{
 		Schema: "ravel/watch@1", Environment: state.Environment(), PID: os.Getpid(),
-		StartedAt: engine.startedAt, EventsSeen: engine.events, Dropped: engine.dropped, Cycles: engine.cycles,
+		StartedAt: engine.startedAt, EventsSeen: engine.events, Dropped: engine.dropped, Cycles: engine.cycles, CyclesDone: engine.cyclesDone,
 		Tasks: []ServerStatus{},
 	}
 	if counter, ok := engine.Backend.(backend.Count); ok {

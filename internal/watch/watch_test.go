@@ -99,7 +99,7 @@ func TestStartsOnlyTheSelectedGraph(t *testing.T) {
 
 	box.edit(t, "packages/lib/src/a.txt", "a changed\n")
 	eventually(t, func() bool { return box.count("app") == 2 }, "a dependency change restarts app")
-	time.Sleep(200 * time.Millisecond)
+	eventually(t, func() bool { return box.status(t).CyclesDone >= 1 }, "the cycle finished")
 	assert.Zero(t, box.count("other"), "other depends on lib but is not in the graph, so it never starts")
 	assert.Zero(t, box.count("builds-other"))
 	assert.True(t, box.fake.Watching(filepath.Join(box.root, "packages", "lib", "src")))
@@ -113,8 +113,7 @@ func TestAnInputOutsideTheBuildRestartsNothing(t *testing.T) {
 
 	box.edit(t, "packages/lib/dist/out", "an output, not an input\n")
 	box.edit(t, "packages/lib/src/a.txt", "a\n") // touched, same content
-	eventually(t, func() bool { return box.status(t).Cycles >= 1 }, "a cycle ran")
-	time.Sleep(200 * time.Millisecond)
+	eventually(t, func() bool { return box.status(t).CyclesDone >= 1 }, "the cycle finished")
 	assert.Equal(t, 1, box.count("app"), "an unchanged hash restarts nothing")
 	assert.Equal(t, builds, box.count("builds-lib"))
 }
@@ -125,7 +124,7 @@ func TestRestartFalseKeepsTheServerButStillRebuilds(t *testing.T) {
 
 	box.edit(t, "packages/lib/src/a.txt", "a changed\n")
 	eventually(t, func() bool { return box.count("builds-lib") == 2 }, "rerunDependencies rebuilds lib")
-	time.Sleep(200 * time.Millisecond)
+	eventually(t, func() bool { return box.status(t).CyclesDone >= 1 }, "the cycle finished")
 	assert.Equal(t, 1, box.count("app"), "restart: false never restarts")
 }
 
@@ -134,7 +133,8 @@ func TestNoRerunDependenciesLeavesDependenciesAlone(t *testing.T) {
 	eventually(t, func() bool { return box.count("app") == 1 }, "app starts")
 
 	box.edit(t, "packages/lib/src/a.txt", "a changed\n")
-	time.Sleep(300 * time.Millisecond)
+	eventually(t, func() bool { return box.status(t).Dropped >= 1 }, "the watch judged the edit")
+	assert.Zero(t, box.status(t).Cycles, "the edit needs no cycle")
 	assert.Equal(t, 1, box.count("builds-lib"), "built once at start, never again")
 	assert.Equal(t, 1, box.count("app"))
 }
@@ -152,8 +152,7 @@ func TestAFailedBuildKeepsTheOldServerWithSwap(t *testing.T) {
 	eventually(t, func() bool { return box.count("app") == 1 }, "app starts")
 	box.edit(t, "packages/lib/package.json", `{"name": "@x/lib", "scripts": {"build:no-check": "exit 1"}}`)
 
-	eventually(t, func() bool { return box.status(t).Cycles >= 1 }, "a cycle ran")
-	time.Sleep(300 * time.Millisecond)
+	eventually(t, func() bool { return box.status(t).CyclesDone >= 1 }, "the cycle finished")
 	assert.Equal(t, 1, box.count("app"), "the old process keeps running")
 	assert.Equal(t, "running", box.status(t).Tasks[0].State)
 }
@@ -180,8 +179,8 @@ func TestABurstOfEditsIsOneCycle(t *testing.T) {
 
 	eventually(t, func() bool { return box.count("app") == 2 }, "one restart")
 	// The server's first output can land before the watch rewrites watch.json.
-	eventually(t, func() bool { return box.status(t).Cycles == 1 }, "the cycle is recorded")
-	time.Sleep(200 * time.Millisecond)
+	eventually(t, func() bool { return box.status(t).CyclesDone == 1 }, "the cycle finished")
+	// With a fake clock, another cycle needs another Advance: none can come.
 	assert.Equal(t, 1, box.status(t).Cycles)
 	assert.Equal(t, 2, box.count("app"))
 }

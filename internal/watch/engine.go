@@ -53,6 +53,7 @@ type Engine struct {
 	restarts     chan string // rav restart, from the control socket
 	snapshot     atomic.Pointer[Status]
 	cycles       int
+	cyclesDone   int
 	events       int
 	dropped      int
 	startedAt    time.Time
@@ -125,7 +126,9 @@ func (engine *Engine) loop(ctx context.Context) error {
 			if !ok {
 				return nil
 			}
-			if engine.mark(change) {
+			due := engine.mark(change)
+			engine.publishStatus() // eventsSeen and eventsDropped, at once
+			if due {
 				if debounce == nil {
 					debounce = engine.Clock.NewTimer(engine.Debounce)
 				} else {

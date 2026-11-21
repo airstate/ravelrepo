@@ -187,7 +187,7 @@ func TestWatchFollowsEachTasksConfiguration(t *testing.T) {
 	for _, name := range []string{"api", "nodewatch", "web", "srcserver"} {
 		eventually(t, func() bool { return box.count("starts-"+name) == 1 }, name+" starts")
 	}
-	time.Sleep(300 * time.Millisecond) // the watches are in place once every server ran
+	// ravel adds every watch before it starts any server.
 
 	box.edit(t, "packages/lib/src/a.txt", "lib changed\n")
 	eventually(t, func() bool { return box.count("starts-api") == 2 }, "row 1: a dependency change restarts api")
@@ -195,8 +195,7 @@ func TestWatchFollowsEachTasksConfiguration(t *testing.T) {
 
 	box.edit(t, "apps/srcserver/src/a.txt", "s changed\n")
 	eventually(t, func() bool { return box.count("starts-srcserver") == 2 }, "row 4: its own input restarts it")
-
-	time.Sleep(500 * time.Millisecond)
+	eventually(t, func() bool { return box.cyclesDone(t) >= 2 }, "both cycles finished")
 	require.Equal(t, 1, box.count("starts-nodewatch"), "row 2: restart: false")
 	require.Equal(t, 1, box.count("starts-web"), "row 3: never rebuilt for, never restarted")
 	require.Zero(t, box.count("starts-companion"), "a dependent outside the graph never starts")
@@ -240,4 +239,22 @@ func TestAKilledRavelLeavesNoTaskRunning(t *testing.T) {
 		require.Contains(t, string(output), "@x/api#dev")
 	}
 	eventually(t, func() bool { return !groupRuns(box.marks) }, "no server process is left")
+}
+
+// cyclesDone asks the running watch how many cycles it has finished.
+func (box *sandbox) cyclesDone(t *testing.T) int {
+	t.Helper()
+	output, err := box.command(box.root, "status", "--json").Output()
+	if err != nil {
+		return 0
+	}
+	document := struct {
+		Watch struct {
+			CyclesDone int `json:"cyclesDone"`
+		} `json:"watch"`
+	}{}
+	if json.Unmarshal(output, &document) != nil {
+		return 0
+	}
+	return document.Watch.CyclesDone
 }
