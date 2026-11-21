@@ -15,12 +15,13 @@ main checkout, so a worktree finds its own root.
 
 ## Top level
 
-| Key                | Default                        | Meaning                                                                                                      |
-| ------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `tasks`            | –                              | the task definitions                                                                                         |
-| `cache.dir`        | `<main checkout>/.ravel-cache` | the shared cache; a relative path is relative to the **main** checkout                                       |
-| `cache.maxSizeMB`  | 10240                          | eviction limit                                                                                               |
-| `watch.debounceMs` | 200                            | quiet time after the last change of a burst before a cycle; `--debounce` and `RAVEL_DEBOUNCE_MS` override it |
+| Key                      | Default                        | Meaning                                                                                                                                |
+| ------------------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `tasks`                  | –                              | the task definitions                                                                                                                   |
+| `cache.dir`              | `<main checkout>/.ravel-cache` | the shared cache; a relative path is relative to the **main** checkout                                                                 |
+| `cache.maxSizeMB`        | 10240                          | eviction limit                                                                                                                         |
+| `watch.debounceMs`       | 200                            | quiet time after the last change of a burst before a cycle; `--debounce` and `RAVEL_DEBOUNCE_MS` override it                           |
+| `trustModificationTimes` | `true`                         | `false` decides by content alone: no stat path, no memo, every input hashed on every run ([up-to-date.md](up-to-date.md#content-only)) |
 
 Every environment variable passes through to every task. Only the variables a
 task lists in `env` change its hash.

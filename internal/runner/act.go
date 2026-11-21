@@ -156,7 +156,13 @@ func (engine *Engine) changedDuringRun(node *graph.Node, prep *prepared, markerN
 		return true, nil
 	}
 	racy := []inputs.File{}
+	if !engine.Config.TrustsModificationTimes() {
+		racy = selection.Files // content only: every input is compared
+	}
 	for _, file := range selection.Files {
+		if !engine.Config.TrustsModificationTimes() {
+			break
+		}
 		switch changed := file.Stat.ChangedNs(); {
 		case changed > markerNs:
 			return true, nil

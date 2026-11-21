@@ -106,6 +106,7 @@ func (engine *Engine) cycle(ctx context.Context) {
 	}
 	results := engine.runSubgraph(ctx, affected, engine.dirty)
 	engine.dirty = map[string]bool{}
+	engine.changedPaths = map[string]map[string]bool{}
 	changed := map[string]string{} // task -> cause
 	for id, result := range results {
 		if result.Hash != "" && result.Hash != engine.hashes[id] && !result.Failed() {
@@ -157,6 +158,7 @@ func (engine *Engine) runSubgraph(ctx context.Context, tasks map[string]bool, di
 	run := &runner.Engine{
 		Root: engine.Root, WS: engine.ws, Config: engine.cfg, Graph: sub, Store: engine.Store, Cache: engine.Cache,
 		Reporter: engine.reporter, Environ: engine.Environ, Options: engine.Options, WatchDirty: dirty,
+		WatchChanged: engine.changedPaths,
 	}
 	list, err := run.Run(ctx)
 	if err != nil {

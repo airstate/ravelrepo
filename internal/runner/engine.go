@@ -78,6 +78,10 @@ type Engine struct {
 	Options  Options
 	// WatchDirty marks tasks a watch event touched; they skip the stat path.
 	WatchDirty map[string]bool
+	// WatchChanged lists, per package directory, the paths a watch event
+	// named. Their memo entries are dropped: on a Docker Desktop mount a file
+	// can briefly show its old attributes after the event.
+	WatchChanged map[string]map[string]bool
 
 	startedAtNs  int64
 	scansMutex   sync.Mutex

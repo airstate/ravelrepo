@@ -63,7 +63,7 @@ func (engine *Engine) prepare(node *graph.Node, depHashes map[string]string, wat
 		CacheOff:   node.Def.CacheModeOrDefault() == config.CacheOff,
 		Forced:     engine.Options.Force,
 		DepHashes:  depHashes,
-		WatchDirty: watchDirty,
+		WatchDirty: watchDirty || !engine.Config.TrustsModificationTimes(),
 		OutputsOK:  true,
 		OwnersOK:   true,
 	}}
@@ -139,8 +139,16 @@ func pathsDigest(selection inputs.Selection) string {
 // hash computes the task hash through the memo.
 func (engine *Engine) hash(node *graph.Node, prep *prepared, depHashes map[string]string) (string, error) {
 	prep.scan.memoMutex.Lock()
-	result, err := hashing.HashFiles(prep.selection.Files, prep.scan.memo)
-	prep.scan.memoUsed = true
+	memo := prep.scan.memo
+	if engine.Config.TrustsModificationTimes() {
+		for rel := range engine.WatchChanged[node.Package.Dir] {
+			memo.Forget(strings.TrimPrefix(rel, "/"))
+		}
+		prep.scan.memoUsed = true
+	} else {
+		memo = hashing.NewMemo() // content only: every file is read
+	}
+	result, err := hashing.HashFiles(prep.selection.Files, memo)
 	prep.scan.memoMutex.Unlock()
 	if err != nil {
 		return "", err

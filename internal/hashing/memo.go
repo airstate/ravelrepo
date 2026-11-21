@@ -85,6 +85,9 @@ func (memo *Memo) Remember(rel string, stat inputs.Stat, digest Digest) {
 	memo.Entries[rel] = MemoEntry{Size: stat.Size, MtimeNs: stat.MtimeNs, CtimeNs: stat.CtimeNs, Inode: stat.Inode, Digest: digest}
 }
 
+// Forget drops one entry, so the file is read again.
+func (memo *Memo) Forget(rel string) { delete(memo.Entries, rel) }
+
 // Prune drops entries for files that are no longer inputs.
 func (memo *Memo) Prune(keep map[string]bool) {
 	for rel := range memo.Entries {

@@ -15,6 +15,8 @@ type Config struct {
 	Tasks  map[string]Task `json:"tasks" jsonschema:"description=Task definitions. A key is a task name (applies to every package with that script) or pkg#task (replaces the generic task for one package)"`
 	Cache  CacheSettings   `json:"cache,omitzero"`
 	Watch  WatchSettings   `json:"watch,omitzero"`
+	// TrustModificationTimes false makes every decision by content alone.
+	TrustModificationTimes *bool `json:"trustModificationTimes,omitempty" jsonschema:"description=true (default): skip a task when no input is newer than its stamp, and reuse a file's hash while its size\\, times and inode are unchanged. false: hash every input's content on every run (slower; never depends on file times)"`
 
 	// Path is where the config was read from; not part of the file.
 	Path string `json:"-"`
@@ -139,6 +141,12 @@ func (task Task) CacheModeOrDefault() CacheMode {
 }
 
 // RerunDependenciesOrDefault returns the task's rerunDependencies value.
+// TrustsModificationTimes reports whether up-to-date checks may use file
+// times (the stat path and the memo), or must hash content only.
+func (config *Config) TrustsModificationTimes() bool {
+	return config.TrustModificationTimes == nil || *config.TrustModificationTimes
+}
+
 func (task Task) RerunDependenciesOrDefault() bool {
 	return task.RerunDependencies == nil || *task.RerunDependencies
 }

@@ -44,15 +44,18 @@ type Engine struct {
 	hashes     map[string]string // last known hash per non-persistent task
 	rerunnable map[string]bool   // non-persistent tasks some rerunDependencies server needs
 	dirty      map[string]bool   // non-persistent tasks an event touched
-	ownDirty   map[string]bool   // row-4 servers whose own inputs changed
-	reload     bool
-	exits      chan exited
-	restarts   chan string // rav restart, from the control socket
-	snapshot   atomic.Pointer[Status]
-	cycles     int
-	events     int
-	dropped    int
-	startedAt  time.Time
+	// changedPaths are the package-relative paths events named since the
+	// last cycle, by package directory; the cycle reads them fresh.
+	changedPaths map[string]map[string]bool
+	ownDirty     map[string]bool // row-4 servers whose own inputs changed
+	reload       bool
+	exits        chan exited
+	restarts     chan string // rav restart, from the control socket
+	snapshot     atomic.Pointer[Status]
+	cycles       int
+	events       int
+	dropped      int
+	startedAt    time.Time
 }
 
 // Run watches until ctx ends. It holds watch.lock for its whole life.
@@ -98,6 +101,7 @@ func (engine *Engine) init() {
 	engine.servers = map[string]*server{}
 	engine.hashes = map[string]string{}
 	engine.dirty = map[string]bool{}
+	engine.changedPaths = map[string]map[string]bool{}
 	engine.ownDirty = map[string]bool{}
 	engine.exits = make(chan exited, 64)
 	engine.restarts = make(chan string, 16)
@@ -146,6 +150,9 @@ func (engine *Engine) loop(ctx context.Context) error {
 func (engine *Engine) mark(change backend.Event) bool {
 	engine.events++
 	if change.Overflow {
+		// Lost events can hide new directories and config edits: the reload
+		// rescans every package and re-reads the config.
+		engine.reload = true
 		for id := range engine.rerunnable {
 			engine.dirty[id] = true
 		}
@@ -164,6 +171,12 @@ func (engine *Engine) mark(change backend.Event) bool {
 	if classified.config {
 		engine.reload = true
 		return true
+	}
+	if engine.changedPaths[classified.pkg.Dir] == nil {
+		engine.changedPaths[classified.pkg.Dir] = map[string]bool{}
+	}
+	for _, rel := range classified.rels {
+		engine.changedPaths[classified.pkg.Dir][rel] = true
 	}
 	due := false
 	for id, node := range engine.graph.Nodes {

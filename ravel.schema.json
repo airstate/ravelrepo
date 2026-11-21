@@ -121,6 +121,10 @@
       },
       "additionalProperties": false,
       "type": "object"
+    },
+    "trustModificationTimes": {
+      "type": "boolean",
+      "description": "true (default): skip a task when no input is newer than its stamp"
     }
   },
   "additionalProperties": false,

@@ -103,6 +103,18 @@ when their holder dies.
 - State is per environment (`.ravel/<os>-<arch>/`): host and container runs in
   one checkout keep separate stamps and do not coordinate.
 
+## Content only
+
+`"trustModificationTimes": false` in the root `ravel.json` turns off every
+use of file times: the stat path, the memo, and the time-based part of the
+post-run check. Every input is hashed on every run, and after a run every
+input is hashed again and compared. It is slower (each run reads every input)
+and never depends on a clock, for a file system whose times cannot be trusted.
+
+A watch reads the paths its events named fresh in either mode: on a Docker
+Desktop mount a file can, for a few ms during a burst of edits, show its old
+attributes after the event that reported it.
+
 ## Forcing
 
 `--force` runs every task and still records the result. `--no-cache` skips the
