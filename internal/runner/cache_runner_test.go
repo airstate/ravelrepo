@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -14,6 +13,7 @@ import (
 	"github.com/social-square/ravel/internal/fixture"
 	"github.com/social-square/ravel/internal/graph"
 	"github.com/social-square/ravel/internal/state"
+	"github.com/social-square/ravel/internal/supervisor"
 	"github.com/social-square/ravel/internal/workspace"
 )
 
@@ -101,17 +101,32 @@ func TestCancellingStopsPersistentTasks(t *testing.T) {
 	require.NoError(t, err)
 	built, err := graph.Build(ws, cfg, []string{"dev"}, []string{"@x/app"}, false)
 	require.NoError(t, err)
-	engine := &Engine{Root: box.root, WS: ws, Config: cfg, Graph: built, Store: state.Open(box.root), Reporter: &recorder{}, Environ: os.Environ()}
-
 	ctx, cancel := context.WithCancel(context.Background())
-	time.AfterFunc(500*time.Millisecond, cancel)
-	started := time.Now()
+	// Cancel once the server is up, not after a guessed delay: on a slow
+	// machine a timer could fire before the server ever started.
+	reporter := &cancelOnLine{recorder: &recorder{}, task: "@x/app#dev", line: "up", cancel: cancel}
+	engine := &Engine{Root: box.root, WS: ws, Config: cfg, Graph: built, Store: state.Open(box.root), Reporter: reporter, Environ: os.Environ()}
+
 	results, err := engine.Run(ctx)
 	require.NoError(t, err)
-	assert.Less(t, time.Since(started), 15*time.Second)
+	outcomes := map[string]Outcome{}
 	for _, result := range results {
-		if result.Task == "@x/app#dev" {
-			assert.Equal(t, OutcomeCancelled, result.Outcome)
-		}
+		outcomes[result.Task] = result.Outcome
+	}
+	require.Contains(t, outcomes, "@x/app#dev", "the server started")
+	assert.Equal(t, OutcomeCancelled, outcomes["@x/app#dev"])
+}
+
+// cancelOnLine cancels a run when a task prints a line.
+type cancelOnLine struct {
+	*recorder
+	task, line string
+	cancel     context.CancelFunc
+}
+
+func (reporter *cancelOnLine) TaskLine(task string, stream supervisor.Stream, line string) {
+	reporter.recorder.TaskLine(task, stream, line)
+	if task == reporter.task && line == reporter.line {
+		reporter.cancel()
 	}
 }

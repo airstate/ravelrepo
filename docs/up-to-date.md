@@ -117,6 +117,8 @@ attributes after the event that reported it.
 
 ## Forcing
 
-`--force` runs every task and still records the result. `--no-cache` skips the
+`--force` runs every task without reading stamps or the cache, and still
+records the result: it writes the stamp and stores the outputs in the shared
+cache, so a forced rebuild refreshes the entry other checkouts restore. `--no-cache` skips the
 shared cache both ways. Deleting `.ravel/` resets every stamp in the checkout,
 never the shared cache.
