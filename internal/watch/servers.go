@@ -39,6 +39,9 @@ func (engine *Engine) startServer(srv *server) {
 	if srv.process != nil {
 		return
 	}
+	// Listed before the process exists: a server can answer before ravel
+	// records it, and rav restart must already know the task by then.
+	engine.publishStatus()
 	process, err := supervisor.Start(supervisor.Spec{
 		Script: srv.node.Script,
 		Dir:    filepath.Join(engine.Root, filepath.FromSlash(srv.node.Package.Dir)),
@@ -53,6 +56,7 @@ func (engine *Engine) startServer(srv *server) {
 	}
 	srv.process, srv.state, srv.startedAt, srv.expected = process, "running", engine.Clock.Now(), false
 	groups.Track(engine.Store.GroupsDir(), srv.node.ID, process.Pgid, process.Done())
+	engine.publishStatus()
 	go func() {
 		<-process.Done()
 		engine.exits <- exited{id: srv.node.ID, process: process}
