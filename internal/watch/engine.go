@@ -3,6 +3,7 @@ package watch
 import (
 	"context"
 	"fmt"
+	"runtime/debug"
 	"sync/atomic"
 	"time"
 
@@ -78,6 +79,7 @@ func (engine *Engine) Run(ctx context.Context) error {
 		return err
 	}
 	engine.initialCycle(ctx)
+	releaseMemory()
 	defer func() {
 		engine.stopAllServers()
 		engine.publishStatus()
@@ -129,6 +131,7 @@ func (engine *Engine) loop(ctx context.Context) error {
 		case <-debounced():
 			debounce = nil
 			engine.cycle(ctx)
+			releaseMemory()
 		case ended := <-engine.exits:
 			engine.onExit(ended)
 		case task := <-engine.restarts:
@@ -200,3 +203,8 @@ func (engine *Engine) announceRestart(task, cause string, took time.Duration) {
 	}
 	engine.say(task, "↻ restarted (%s) ← %s", took.Round(time.Millisecond), cause)
 }
+
+// releaseMemory hands the heap a cycle used (file lists, hashes, archives)
+// back to the OS. A watch idles for hours between cycles, and Go otherwise
+// keeps that memory resident.
+func releaseMemory() { debug.FreeOSMemory() }

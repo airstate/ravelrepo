@@ -64,7 +64,10 @@ environment error, 130 SIGINT, 143 SIGTERM.
         "test": {"dependsOn": ["build"], "cache": false},
         "dev": {"persistent": true, "dependsOn": ["build"], "restart": "swap"},
         // next dev reloads itself: never rebuild its dependencies, never restart it.
-        "@social-square/app#dev": {"persistent": true, "rerunDependencies": false},
+        "@social-square/app#dev": {
+            "persistent": true,
+            "rerunDependencies": false,
+        },
     },
 }
 ```

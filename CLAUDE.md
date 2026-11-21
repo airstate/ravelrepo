@@ -16,7 +16,7 @@ How to work on it: [docs/development.md](docs/development.md).
   the new process only once the old group is empty, so it never meets
   `EADDRINUSE` from its predecessor.
 - **Linux: every child is spawned from one locked OS thread** (`Pdeathsig`
-  fires when the parent *thread* exits).
+  fires when the parent _thread_ exits).
 - **The marker clock.** "Started at" is the mtime of a file ravel writes, not
   `time.Now()`: host edits through virtiofs and the container's clock can
   disagree.
