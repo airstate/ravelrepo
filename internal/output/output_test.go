@@ -96,7 +96,7 @@ func TestPaintOnlyWithColor(t *testing.T) {
 	assert.Contains(t, colored.Paint(StyleSuccess, "ok"), "ok")
 }
 
-func TestPrefixPadsToWidth(t *testing.T) {
+func TestPrefixIsTurbos(t *testing.T) {
 	printer, _, _ := newTestPrinter(ModeHuman, false)
-	assert.Equal(t, "core#dev    │", printer.Prefix("core#dev", 11, 0))
+	assert.Equal(t, "@x/core:dev:", printer.Prefix("@x/core#dev", 0))
 }

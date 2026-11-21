@@ -12,13 +12,12 @@ import (
 // people, NDJSON events for programs.
 type PrinterReporter struct {
 	Printer *output.Printer
-	Width   int // the widest task label, for aligned prefixes
 
 	mutex   sync.Mutex
 	indexes map[string]int
 }
 
-// Prefix is the aligned, coloured label for a task.
+// Prefix is the coloured label for a task.
 func (reporter *PrinterReporter) Prefix(task string) string {
 	reporter.mutex.Lock()
 	if reporter.indexes == nil {
@@ -30,7 +29,7 @@ func (reporter *PrinterReporter) Prefix(task string) string {
 		reporter.indexes[task] = index
 	}
 	reporter.mutex.Unlock()
-	return reporter.Printer.Prefix(task, reporter.Width, index)
+	return reporter.Printer.Prefix(task, index)
 }
 
 // TaskStarted announces a task that is about to run.

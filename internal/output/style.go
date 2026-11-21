@@ -2,6 +2,7 @@ package output
 
 import (
 	"image/color"
+	"strings"
 
 	"charm.land/lipgloss/v2"
 )
@@ -34,10 +35,14 @@ var prefixPalette = []color.Color{
 	lipgloss.BrightCyan, lipgloss.BrightYellow, lipgloss.BrightGreen, lipgloss.BrightBlue, lipgloss.BrightMagenta,
 }
 
-// Prefix returns a task label padded to width and a separator, coloured by
-// its index so neighbouring tasks are easy to tell apart.
-func (p *Printer) Prefix(label string, width int, index int) string {
-	padded := lipgloss.NewStyle().Width(width).Render(label) + " │"
+// Prefix returns turbo's line prefix for a task ID (pkg#task becomes
+// "pkg:task:"), coloured by its index so neighbouring tasks are easy to
+// tell apart.
+func (p *Printer) Prefix(taskID string, index int) string {
+	label := taskID
+	if cut := strings.LastIndex(taskID, "#"); cut >= 0 {
+		label = taskID[:cut] + ":" + taskID[cut+1:]
+	}
 	style := Style{lipgloss.NewStyle().Foreground(prefixPalette[index%len(prefixPalette)])}
-	return p.Paint(style, padded)
+	return p.Paint(style, label+":")
 }

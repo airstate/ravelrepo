@@ -31,11 +31,7 @@ func (engine *Engine) load() error {
 	}
 	engine.ws, engine.cfg, engine.graph = ws, cfg, built
 	engine.rerunnable = rerunnable(built)
-	width := 0
-	for id := range built.Nodes {
-		width = max(width, len(id))
-	}
-	engine.reporter = &runner.PrinterReporter{Printer: engine.Printer, Width: width}
+	engine.reporter = &runner.PrinterReporter{Printer: engine.Printer}
 	return nil
 }
 

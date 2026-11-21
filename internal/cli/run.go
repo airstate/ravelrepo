@@ -92,7 +92,7 @@ func (app *App) run(ctx context.Context, tasks []string, flags runFlags) error {
 	engine := &runner.Engine{
 		Root: ws.Root, WS: ws, Config: cfg, Graph: built, Store: store,
 		Cache:    &cache.Cache{Dir: cacheDir},
-		Reporter: &runner.PrinterReporter{Printer: app.Printer, Width: widestTask(built)},
+		Reporter: &runner.PrinterReporter{Printer: app.Printer},
 		Environ:  os.Environ(),
 		Options: runner.Options{
 			Concurrency: flags.concurrency, Force: flags.force, NoCache: flags.noCache,
@@ -170,14 +170,6 @@ func (app *App) summarise(results []runner.Result) {
 		content, _ := os.ReadFile(failure.Log)
 		app.Printer.Line("\n%s %s (%s)\n%s", app.Printer.Paint(styleError, "✗"), failure.Task, displayPath(failure.Log), strings.TrimRight(string(content), "\n"))
 	}
-}
-
-func widestTask(built *graph.Graph) int {
-	width := 0
-	for id := range built.Nodes {
-		width = max(width, len(id))
-	}
-	return width
 }
 
 // checkoutLabel is "main" for the main checkout, or the worktree's path
