@@ -14,6 +14,10 @@ the first answer. `rav why <pkg#task>` prints the answer and its cause.
       added or deleted input changes it);
     - every dependency's current hash equals the one in the stamp, and none is
       `cache: false`.
+    - everything else the task hash holds is unchanged: the definition, the
+      script, the `env` values, the `fingerprint` outputs and the workspace
+      digest. The stamp records each one's digest, and `rav why` names the
+      one that changed ("its env changed").
 
     A task a watch event marked dirty skips this step: a host edit can reach the
     container before its new mtime does.
@@ -40,6 +44,8 @@ xxh3-128 over a canonical encoding of:
   `pnpm-workspace.yaml`. One package's slice would miss transitive bumps;
   lockfile changes are rare enough to rebuild everything;
 - the hashes of the dependency tasks. A no-op node's hash is its dependencies'.
+  A `cache: false` dependency has no hash that says what it wrote, so its
+  dependents always run.
 
 Paths are relative, so the same content hashes the same in every checkout. The
 **cache key** adds GOOS, GOARCH and ravel's hash-format version, since a macOS

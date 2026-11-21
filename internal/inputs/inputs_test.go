@@ -153,3 +153,22 @@ func TestLiteralPrefix(t *testing.T) {
 		assert.Equal(t, prefix, literalPrefix(glob), glob)
 	}
 }
+
+// A directory reachable under two names is listed under both, every time:
+// a glob through either name must see its files.
+func TestADirectoryBehindASymlinkIsListedUnderBothNames(t *testing.T) {
+	root := t.TempDir()
+	fixture.File(t, root, "pnpm-workspace.yaml", "packages: ['apps/*']\n")
+	fixture.File(t, root, "apps/app/src/main.ts", "x")
+	require.NoError(t, os.Symlink("src", filepath.Join(root, "apps/app/alias")))
+	for range 50 {
+		listing, err := Walk(root, "apps/app")
+		require.NoError(t, err)
+		rels := []string{}
+		for _, file := range listing.Files {
+			rels = append(rels, file.Rel)
+		}
+		require.Contains(t, rels, "src/main.ts")
+		require.Contains(t, rels, "alias/main.ts")
+	}
+}

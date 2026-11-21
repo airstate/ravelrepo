@@ -54,6 +54,9 @@ func validateTask(config *Config, name string, task Task) error {
 	case task.StopGraceMs != nil:
 		return config.invalid(where+".stopGraceMs", "%s: stopGraceMs needs persistent: true", name)
 	}
+	if err := validateInputs(config, name, task.Inputs); err != nil {
+		return err
+	}
 	return validateOutputs(config, name, task.Outputs)
 }
 
@@ -69,6 +72,23 @@ func validatePersistent(config *Config, name string, task Task) error {
 	case len(task.Inputs) > 0 && (task.RerunDependenciesOrDefault() || task.Restart == RestartNever):
 		return config.invalid(where+".inputs",
 			"%s: a persistent task's own inputs only matter with rerunDependencies: false and a restart mode", name)
+	}
+	return nil
+}
+
+// validateInputs refuses globs that can never match a package-relative
+// path: absolute ones, and ones with ., .. or empty segments.
+func validateInputs(config *Config, name string, inputs []string) error {
+	for _, glob := range inputs {
+		pattern := strings.TrimPrefix(glob, "!")
+		if pattern == DefaultInput {
+			continue
+		}
+		if pattern == "" || path.IsAbs(pattern) || slices.ContainsFunc(strings.Split(pattern, "/"), func(segment string) bool {
+			return segment == "" || segment == "." || segment == ".."
+		}) {
+			return config.invalid("tasks."+name+".inputs", "%s: input %q must be relative to the package, with no ., .. or empty segments", name, glob)
+		}
 	}
 	return nil
 }

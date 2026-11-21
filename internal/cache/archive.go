@@ -157,6 +157,36 @@ func writeRegular(target string, source io.Reader, mode os.FileMode) error {
 // old file or the new one, never a missing one. Only then are old outputs
 // that the entry does not contain deleted. Restored files get the current
 // time, so mtime-based watchers (node --watch, Turbopack) see the change.
+// makeParents creates rel's parent directories under packageDir. Anything
+// in the way that is not a real directory, a stale output file or a
+// symlink, is removed first: MkdirAll would fail on a file and follow a
+// link out of the package.
+func makeParents(packageDir, rel string) error {
+	current := packageDir
+	segments := strings.Split(path.Dir(rel), "/")
+	for _, segment := range segments {
+		if segment == "." {
+			continue
+		}
+		current = filepath.Join(current, segment)
+		info, err := os.Lstat(current)
+		switch {
+		case err == nil && info.IsDir():
+			continue
+		case err == nil:
+			if err := os.Remove(current); err != nil {
+				return err
+			}
+		case !os.IsNotExist(err):
+			return err
+		}
+		if err := os.Mkdir(current, 0o755); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func swapIn(staging, packageDir string, restored []string, globs []string) error {
 	now := time.Now()
 	keep := map[string]bool{}
@@ -164,7 +194,7 @@ func swapIn(staging, packageDir string, restored []string, globs []string) error
 		keep[rel] = true
 		source := filepath.Join(staging, filepath.FromSlash(rel))
 		target := filepath.Join(packageDir, filepath.FromSlash(rel))
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		if err := makeParents(packageDir, rel); err != nil {
 			return err
 		}
 		if info, err := os.Lstat(target); err == nil && info.IsDir() {

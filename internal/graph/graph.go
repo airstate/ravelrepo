@@ -4,6 +4,7 @@ package graph
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 
@@ -54,11 +55,17 @@ func Build(ws *workspace.Workspace, cfg *config.Config, tasks []string, packages
 				WithSuggestion("%s", diag.DidYouMean(task, builder.knownTaskNames()))
 		}
 	}
+	if err := builder.checkScopedKeys(); err != nil {
+		return nil, err
+	}
 	for _, packageName := range packages {
 		pkg, _ := ws.Package(packageName)
 		for _, task := range tasks {
 			if pkg.Scripts[task] == "" && !keepMissingRoots {
 				continue
+			}
+			if _, _, defined := builder.definition(pkg.Name, task); !defined {
+				continue // only other packages define it (a pkg#task key)
 			}
 			id, err := builder.add(pkg, task)
 			if err != nil {
@@ -208,6 +215,22 @@ func (b *builder) checkOutputRoots() error {
 				}
 			}
 			byPackage[node.Package.Dir] = append(byPackage[node.Package.Dir], claim{task: id, root: root})
+		}
+	}
+	return nil
+}
+
+// checkScopedKeys refuses a pkg#task key whose package does not exist: a
+// typo would silently leave the generic definition in force.
+func (b *builder) checkScopedKeys() error {
+	for _, key := range slices.Sorted(maps.Keys(b.cfg.Tasks)) {
+		packageName, _, scoped := strings.Cut(key, "#")
+		if !scoped {
+			continue
+		}
+		if _, ok := b.ws.Package(packageName); !ok {
+			return diag.New(diag.CodeConfigInvalid, "tasks.%s names no workspace package %q", key, packageName).
+				At(b.cfg.Path, b.cfg.Line("tasks."+key)).WithSuggestion("%s", diag.DidYouMean(packageName, b.ws.Names()))
 		}
 	}
 	return nil

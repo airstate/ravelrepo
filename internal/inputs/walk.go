@@ -60,7 +60,6 @@ func walkFrom(root, packageDir, startRel string, noIgnore bool) (*Listing, error
 		resolvedRoot: resolvedRoot,
 		packageDir:   packageDir,
 		listing:      &Listing{},
-		visited:      map[[2]uint64]bool{},
 		noIgnore:     noIgnore,
 	}
 	walker.group.SetLimit(WalkerLimit)
@@ -72,7 +71,7 @@ func walkFrom(root, packageDir, startRel string, noIgnore bool) (*Listing, error
 	if !noIgnore {
 		inherited = ancestorPatterns(root, packageSegments)
 	}
-	walker.dir(start, startRel, inherited)
+	walker.dir(start, startRel, inherited, nil)
 	if err := walker.group.Wait(); err != nil {
 		return nil, err
 	}
@@ -87,13 +86,12 @@ type walker struct {
 	group        errgroup.Group
 	mutex        sync.Mutex
 	listing      *Listing
-	visited      map[[2]uint64]bool
 	noIgnore     bool
 }
 
 // dir lists one directory. Subdirectories run on the pool when a slot is
 // free and inline otherwise, so recursion cannot deadlock on the limit.
-func (w *walker) dir(absolute, rel string, inherited []gitignore.Pattern) {
+func (w *walker) dir(absolute, rel string, inherited []gitignore.Pattern, ancestors [][2]uint64) {
 	task := func() error {
 		patterns := slices.Clip(inherited)
 		if !w.noIgnore {
@@ -104,16 +102,21 @@ func (w *walker) dir(absolute, rel string, inherited []gitignore.Pattern) {
 		if err != nil {
 			return nil // vanished while walking
 		}
-		if !w.visit(dirStat) {
-			return nil // reached again through a symlink: walk it once
+		// A directory reachable under two names (a symlink to it) is listed
+		// under both, so a glob through either name sees its files; only a
+		// directory inside itself, a symlink cycle, stops the walk.
+		key := [2]uint64{dirStat.Device, dirStat.Inode}
+		if slices.Contains(ancestors, key) {
+			return nil
 		}
+		ancestors := append(slices.Clip(ancestors), key)
 		w.record(func(listing *Listing) { listing.Dirs = append(listing.Dirs, Dir{Rel: rel, Stat: dirStat}) })
 		entries, err := os.ReadDir(absolute)
 		if err != nil {
 			return nil
 		}
 		for _, entry := range entries {
-			w.entry(absolute, rel, entry, matcher, patterns)
+			w.entry(absolute, rel, entry, matcher, patterns, ancestors)
 		}
 		return nil
 	}
@@ -122,7 +125,7 @@ func (w *walker) dir(absolute, rel string, inherited []gitignore.Pattern) {
 	}
 }
 
-func (w *walker) entry(parent, parentRel string, entry os.DirEntry, matcher gitignore.Matcher, patterns []gitignore.Pattern) {
+func (w *walker) entry(parent, parentRel string, entry os.DirEntry, matcher gitignore.Matcher, patterns []gitignore.Pattern, ancestors [][2]uint64) {
 	name := entry.Name()
 	absolute := filepath.Join(parent, name)
 	rel := path.Join(parentRel, name)
@@ -141,7 +144,7 @@ func (w *walker) entry(parent, parentRel string, entry os.DirEntry, matcher giti
 		if hasOwnGitEntry(absolute) {
 			return // a nested worktree or repository is another checkout
 		}
-		w.dir(absolute, rel, patterns)
+		w.dir(absolute, rel, patterns, ancestors)
 	case ignored:
 		w.record(func(listing *Listing) { listing.IgnoredFiles = append(listing.IgnoredFiles, file) })
 	default:
@@ -175,17 +178,6 @@ func (w *walker) resolve(absolute, rel string, entry os.DirEntry) (isDir bool, f
 }
 
 // visit marks a directory by device and inode; false means it was seen.
-func (w *walker) visit(stat Stat) bool {
-	w.mutex.Lock()
-	defer w.mutex.Unlock()
-	key := [2]uint64{stat.Device, stat.Inode}
-	if w.visited[key] {
-		return false
-	}
-	w.visited[key] = true
-	return true
-}
-
 func (w *walker) record(update func(*Listing)) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()

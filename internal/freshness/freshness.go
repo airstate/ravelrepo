@@ -35,6 +35,10 @@ type Facts struct {
 	DepHashes     map[string]string // the dependencies' current hashes
 	DepsAlwaysRun []string          // dependencies with cache: false; they count as changed
 	WatchDirty    bool              // a watch event marked the task: skip the stat path
+	// ContextChanged names the first non-file part of the task hash
+	// (definition, script, env, fingerprint, workspace) that differs from
+	// the stamp's record; "" if none.
+	ContextChanged string
 }
 
 // Decision is what to do next, and why.
@@ -61,7 +65,7 @@ func StatPath(facts Facts) (Decision, bool) {
 		return Decision{}, false
 	case !facts.OwnersOK:
 		return Decision{}, false
-	case facts.NewerInput != "", facts.PathsChanged:
+	case facts.NewerInput != "", facts.PathsChanged, facts.ContextChanged != "":
 		return Decision{}, false
 	case len(facts.DepsAlwaysRun) > 0:
 		return Decision{}, false
@@ -83,6 +87,11 @@ type HashFacts struct {
 // HashPath decides once the task hash is known. It must only be called when
 // StatPath returned ok=false.
 func HashPath(facts HashFacts) Decision {
+	// A cache: false dependency ran again, and nothing in its hash says what
+	// it wrote: the dependents run too.
+	if len(facts.DepsAlwaysRun) > 0 {
+		return Decision{Run, cause(facts)}
+	}
 	if facts.OutputsOK && facts.HasStamp && facts.OwnersOK && facts.Hash == facts.StampHash {
 		return Decision{HashSkip, "up to date (hash unchanged)"}
 	}
@@ -100,6 +109,9 @@ func cause(facts HashFacts) string {
 		return "no previous run"
 	case !facts.OwnersOK:
 		return "another task wrote its outputs"
+	}
+	if facts.ContextChanged != "" {
+		return fmt.Sprintf("its %s changed", facts.ContextChanged)
 	}
 	if changed := changedDependency(facts.StampDeps, facts.DepHashes); changed != "" {
 		return fmt.Sprintf("dependency %s changed", changed)

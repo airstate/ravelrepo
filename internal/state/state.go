@@ -94,6 +94,9 @@ type Stamp struct {
 	StartedAtNs int64             `json:"startedAtNs"`
 	PathsDigest string            `json:"pathsDigest"` // the sorted input paths; an added or removed input changes it
 	Result      string            `json:"result"`      // "ran" or "restored"
+	// Context digests the non-file parts of the task hash by name, so the
+	// stat path can tell an env, script or lockfile change from none.
+	Context map[string]string `json:"context"`
 }
 
 // ReadStamp returns the task's stamp, or ok=false when there is none.

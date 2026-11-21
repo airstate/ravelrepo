@@ -51,6 +51,7 @@ type prepared struct {
 	roots       []string
 	pathsDigest string
 	digests     map[string]string // input path -> content digest, once hashed
+	context     map[string]string // contextNames -> digest
 }
 
 func (engine *Engine) packageDir(node *graph.Node) string {
@@ -91,6 +92,17 @@ func (engine *Engine) prepare(node *graph.Node, depHashes map[string]string, wat
 		owner, ok := engine.Store.ReadOwner(node.Package.Name, root)
 		if !ok || owner.Task != node.ID || owner.Hash != stamp.Hash {
 			result.facts.OwnersOK = false
+		}
+	}
+	if result.context, err = engine.contextDigests(node); err != nil {
+		return nil, err
+	}
+	if hasStamp {
+		for _, name := range contextNames {
+			if stamp.Context[name] != result.context[name] {
+				result.facts.ContextChanged = name
+				break
+			}
 		}
 	}
 	scan, err := engine.scan(node)
@@ -211,4 +223,33 @@ func outputRoots(outputs []string) ([]string, error) {
 		}
 	}
 	return roots, nil
+}
+
+// contextNames are the non-file parts of the task hash, in the order a
+// change is reported.
+var contextNames = []string{"definition", "script", "env", "fingerprint", "workspace"}
+
+// contextDigests digests each non-file part of the task hash. All are cheap;
+// fingerprint commands run once per invocation.
+func (engine *Engine) contextDigests(node *graph.Node) (map[string]string, error) {
+	workspace, err := engine.workspaceDigest()
+	if err != nil {
+		return nil, err
+	}
+	parts := map[string]hashing.TaskInput{
+		"definition":  {Definition: node.Def},
+		"script":      {Script: node.Script},
+		"env":         {Env: hashing.EnvValues(node.Def.Env, engine.Environ)},
+		"fingerprint": {Fingerprints: engine.fingerprints.Of(node.Def.Fingerprint)},
+		"workspace":   {Workspace: workspace},
+	}
+	digests := make(map[string]string, len(parts))
+	for name, part := range parts {
+		digest, err := hashing.TaskHash(part)
+		if err != nil {
+			return nil, err
+		}
+		digests[name] = digest.String()
+	}
+	return digests, nil
 }

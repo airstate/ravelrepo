@@ -159,3 +159,18 @@ func TestNestedOutputRootsInOnePackageAreRefused(t *testing.T) {
 	_, err = Build(ws, cfg, []string{"build", "build:no-check"}, []string{"@x/core"}, false)
 	assert.NoError(t, err, "sibling roots under one directory are apart")
 }
+
+func TestAScopedKeyForAPackageThatDoesNotExistIsRefused(t *testing.T) {
+	ws, cfg := load(t, `{"tasks": {"build": {}, "@x/cor#build": {"outputs": ["dist/**"]}}}`)
+	_, err := Build(ws, cfg, []string{"build"}, []string{"@x/core"}, false)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `"@x/cor"`)
+	assert.Contains(t, err.Error(), "@x/core")
+}
+
+func TestATaskDefinedForOnePackageOnlyRunsThere(t *testing.T) {
+	ws, cfg := load(t, `{"tasks": {"@x/core#seed": {}}}`)
+	built, err := Build(ws, cfg, []string{"seed"}, ws.Names(), true)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"@x/core#seed"}, built.Roots)
+}

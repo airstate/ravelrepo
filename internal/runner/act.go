@@ -135,7 +135,7 @@ func (engine *Engine) writeStamp(node *graph.Node, prep *prepared, hash string, 
 			return err
 		}
 	}
-	return engine.Store.WriteStamp(node.ID, state.Stamp{Hash: hash, DepHashes: depHashes, StartedAtNs: markerNs, PathsDigest: prep.pathsDigest, Result: result})
+	return engine.Store.WriteStamp(node.ID, state.Stamp{Hash: hash, DepHashes: depHashes, StartedAtNs: markerNs, PathsDigest: prep.pathsDigest, Result: result, Context: prep.context})
 }
 
 // changedDuringRun re-stats the inputs after a run: an edit, addition or

@@ -146,3 +146,12 @@ func TestOutputRootIsTheLiteralLeadingPath(t *testing.T) {
 		assert.Error(t, err, glob)
 	}
 }
+
+func TestInputGlobsThatCanNeverMatchAreRejected(t *testing.T) {
+	for _, glob := range []string{"../shared/**", "./src/**", "/abs/**", "src//x"} {
+		_, failure := parseAndValidate(t, `{"tasks": {"build": {"inputs": ["`+glob+`"]}}}`)
+		assert.NotNil(t, failure, glob)
+	}
+	_, failure := parseAndValidate(t, `{"tasks": {"build": {"inputs": ["$DEFAULT$", "!dist/**", ".env*"]}}}`)
+	assert.Nil(t, failure)
+}

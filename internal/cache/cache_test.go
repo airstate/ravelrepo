@@ -198,3 +198,31 @@ func TestAnEntryEvictedDuringRestoreIsAMiss(t *testing.T) {
 	_, _, err = cache.Restore("k", pkg, t.TempDir(), []string{"dist/**"})
 	assert.ErrorIs(t, err, ErrEvicted, "the caller runs the task instead of failing")
 }
+
+// A stale file where the entry has a directory, or a symlink in the path,
+// is replaced, never failed on or written through.
+func TestARestoreReplacesWhateverIsInTheWay(t *testing.T) {
+	cache := &Cache{Dir: t.TempDir()}
+	source := t.TempDir()
+	fixture.File(t, source, "dist/foo/index.js", "built")
+	files, err := MatchOutputs(source, []string{"dist/**"})
+	require.NoError(t, err)
+	require.NoError(t, cache.Store("k", Meta{Task: "t"}, source, files, nil))
+
+	target := t.TempDir()
+	fixture.File(t, target, "dist/foo", "a stale file")
+	_, _, err = cache.Restore("k", target, t.TempDir(), []string{"dist/**"})
+	require.NoError(t, err)
+	restored, err := os.ReadFile(filepath.Join(target, "dist/foo/index.js"))
+	require.NoError(t, err)
+	assert.Equal(t, "built", string(restored))
+
+	outside := t.TempDir()
+	linked := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(linked, "dist"), 0o755))
+	require.NoError(t, os.Symlink(outside, filepath.Join(linked, "dist", "foo")))
+	_, _, err = cache.Restore("k", linked, t.TempDir(), []string{"dist/**"})
+	require.NoError(t, err)
+	_, err = os.Stat(filepath.Join(outside, "index.js"))
+	assert.True(t, os.IsNotExist(err), "nothing is written through the link")
+}
