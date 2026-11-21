@@ -30,7 +30,8 @@ type Facts struct {
 	StampHash     string            // the stamp's hash
 	StampDeps     map[string]string // the dependency hashes recorded in the stamp
 	OwnersOK      bool              // every output root's owner is this task at the stamp's hash
-	NewerInput    string            // the first input file or directory newer than the stamp; "" if none
+	NewerInput    string            // the first input file newer than the stamp; "" if none
+	PathsChanged  bool              // an input was added or removed since the stamp
 	DepHashes     map[string]string // the dependencies' current hashes
 	DepsAlwaysRun []string          // dependencies with cache: false; they count as changed
 	WatchDirty    bool              // a watch event marked the task: skip the stat path
@@ -51,14 +52,16 @@ func StatPath(facts Facts) (Decision, bool) {
 	case facts.Forced:
 		return Decision{Run, "--force"}, true
 	case !facts.OutputsOK:
-		return Decision{Run, fmt.Sprintf("output %s is missing", facts.MissingOutput)}, true
+		// Never a skip, but the shared cache may still restore it: a fresh
+		// worktree has no dist/ yet.
+		return Decision{}, false
 	case facts.WatchDirty:
 		return Decision{}, false
 	case !facts.HasStamp:
 		return Decision{}, false
 	case !facts.OwnersOK:
 		return Decision{}, false
-	case facts.NewerInput != "":
+	case facts.NewerInput != "", facts.PathsChanged:
 		return Decision{}, false
 	case len(facts.DepsAlwaysRun) > 0:
 		return Decision{}, false
@@ -80,7 +83,7 @@ type HashFacts struct {
 // HashPath decides once the task hash is known. It must only be called when
 // StatPath returned ok=false.
 func HashPath(facts HashFacts) Decision {
-	if facts.HasStamp && facts.OwnersOK && facts.Hash == facts.StampHash {
+	if facts.OutputsOK && facts.HasStamp && facts.OwnersOK && facts.Hash == facts.StampHash {
 		return Decision{HashSkip, "up to date (hash unchanged)"}
 	}
 	if facts.CacheAllowed && facts.CacheHasEntry {
@@ -91,6 +94,8 @@ func HashPath(facts HashFacts) Decision {
 
 func cause(facts HashFacts) string {
 	switch {
+	case !facts.OutputsOK:
+		return fmt.Sprintf("output %s is missing", facts.MissingOutput)
 	case !facts.HasStamp:
 		return "no previous run"
 	case !facts.OwnersOK:
@@ -104,6 +109,9 @@ func cause(facts HashFacts) string {
 	}
 	if facts.NewerInput != "" {
 		return fmt.Sprintf("input %s changed", facts.NewerInput)
+	}
+	if facts.PathsChanged {
+		return "an input was added or removed"
 	}
 	return "inputs changed"
 }

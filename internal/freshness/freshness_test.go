@@ -30,17 +30,17 @@ func TestStatPathRunsOrDefers(t *testing.T) {
 		kind     Kind
 		contains string
 	}{
-		"cache off always runs":             {func(f *Facts) { f.CacheOff = true }, true, Run, "cache: false"},
-		"force runs":                        {func(f *Facts) { f.Forced = true }, true, Run, "--force"},
-		"a missing output root runs":        {func(f *Facts) { f.OutputsOK = false; f.MissingOutput = "dist/**" }, true, Run, "dist/**"},
-		"no stamp defers to the hash":       {func(f *Facts) { f.HasStamp = false }, false, "", ""},
-		"a foreign owner defers":            {func(f *Facts) { f.OwnersOK = false }, false, "", ""},
-		"a newer input defers":              {func(f *Facts) { f.NewerInput = "src/a.ts" }, false, "", ""},
-		"a dependency rebuilt earlier":      {func(f *Facts) { f.DepHashes = map[string]string{"@x/p#build": "d2"} }, false, "", ""},
-		"a new dependency":                  {func(f *Facts) { f.DepHashes["@x/q#build"] = "e" }, false, "", ""},
-		"a dropped dependency":              {func(f *Facts) { f.DepHashes = map[string]string{} }, false, "", ""},
-		"an always-run dependency":          {func(f *Facts) { f.DepsAlwaysRun = []string{"@x/gen#codegen"} }, false, "", ""},
-		"a watch event skips the stat path": {func(f *Facts) { f.WatchDirty = true }, false, "", ""},
+		"cache off always runs":                {func(f *Facts) { f.CacheOff = true }, true, Run, "cache: false"},
+		"force runs":                           {func(f *Facts) { f.Forced = true }, true, Run, "--force"},
+		"a missing output defers to the cache": {func(f *Facts) { f.OutputsOK = false; f.MissingOutput = "dist/**" }, false, "", ""},
+		"no stamp defers to the hash":          {func(f *Facts) { f.HasStamp = false }, false, "", ""},
+		"a foreign owner defers":               {func(f *Facts) { f.OwnersOK = false }, false, "", ""},
+		"a newer input defers":                 {func(f *Facts) { f.NewerInput = "src/a.ts" }, false, "", ""},
+		"a dependency rebuilt earlier":         {func(f *Facts) { f.DepHashes = map[string]string{"@x/p#build": "d2"} }, false, "", ""},
+		"a new dependency":                     {func(f *Facts) { f.DepHashes["@x/q#build"] = "e" }, false, "", ""},
+		"a dropped dependency":                 {func(f *Facts) { f.DepHashes = map[string]string{} }, false, "", ""},
+		"an always-run dependency":             {func(f *Facts) { f.DepsAlwaysRun = []string{"@x/gen#codegen"} }, false, "", ""},
+		"a watch event skips the stat path":    {func(f *Facts) { f.WatchDirty = true }, false, "", ""},
 	}
 	for name, testCase := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -60,9 +60,15 @@ func TestOutputCheckGuardsEverySkip(t *testing.T) {
 	facts := fresh()
 	facts.OutputsOK = false
 	facts.MissingOutput = "dist/**"
-	decision, decided := StatPath(facts)
-	assert.True(t, decided, "a missing output is decided before the hash path, which would otherwise skip on an equal hash")
-	assert.Equal(t, Run, decision.Kind)
+	_, decided := StatPath(facts)
+	assert.False(t, decided)
+
+	sameHash := HashPath(HashFacts{Facts: facts, Hash: "h1", CacheAllowed: true})
+	assert.Equal(t, Run, sameHash.Kind, "an equal hash never skips over a missing output")
+	assert.Equal(t, "output dist/** is missing", sameHash.Cause)
+
+	cached := HashPath(HashFacts{Facts: facts, Hash: "h1", CacheAllowed: true, CacheHasEntry: true})
+	assert.Equal(t, Restore, cached.Kind, "a fresh worktree restores its missing dist/ from the shared cache")
 }
 
 func TestHashPath(t *testing.T) {

@@ -103,7 +103,8 @@ type Stamp struct {
 	Hash        string            `json:"hash"`
 	DepHashes   map[string]string `json:"depHashes"`
 	StartedAtNs int64             `json:"startedAtNs"`
-	Result      string            `json:"result"` // "ran" or "restored"
+	PathsDigest string            `json:"pathsDigest"` // the sorted input paths; an added or removed input changes it
+	Result      string            `json:"result"`      // "ran" or "restored"
 }
 
 // ReadStamp returns the task's stamp, or ok=false when there is none.
