@@ -28,11 +28,11 @@ type tree struct {
 	backend  backend.Backend
 	packages []*workspace.Package       // packages of the graph, longest Dir first
 	ignored  map[string]map[string]bool // package dir -> ignored dir rels from its last walk
-	watched  map[string]bool            // absolute watched directories
+	watched  map[string]uint64          // absolute watched directory -> its inode
 }
 
 func newTree(root string, watcher backend.Backend) *tree {
-	return &tree{root: root, backend: watcher, ignored: map[string]map[string]bool{}, watched: map[string]bool{}}
+	return &tree{root: root, backend: watcher, ignored: map[string]map[string]bool{}, watched: map[string]uint64{}}
 }
 
 // watch adds watches for the root (config files) and every non-ignored
@@ -61,21 +61,19 @@ func (t *tree) watch(g *graph.Graph) error {
 
 // rescan walks a package, adds a watch for each directory, and returns
 // every input file found (a new directory's files must be treated as
-// changed: their own events may never come).
+// changed: their own events may never come). It walks again until a walk
+// adds no watch: anything created during a walk is then either listed or
+// inside a directory that was already watched, which reports it.
 func (t *tree) rescan(pkg *workspace.Package) ([]string, error) {
-	listing, err := inputs.Walk(t.root, pkg.Dir)
-	if err != nil {
-		return nil, err
-	}
-	for _, dir := range listing.Dirs {
-		absolute := filepath.Join(t.root, filepath.FromSlash(pkg.Dir), filepath.FromSlash(dir.Rel))
-		if t.watched[absolute] {
-			continue
-		}
-		if err := t.backend.Add(absolute); err != nil {
+	var listing *inputs.Listing
+	for added := true; added; {
+		var err error
+		if listing, err = inputs.Walk(t.root, pkg.Dir); err != nil {
 			return nil, err
 		}
-		t.watched[absolute] = true
+		if added, err = t.addWatches(pkg, listing); err != nil {
+			return nil, err
+		}
 	}
 	ignored := map[string]bool{}
 	for _, rel := range listing.IgnoredDirs {
@@ -119,8 +117,14 @@ func (t *tree) classify(eventPath string) (change, bool) {
 	if t.ignored[pkg.Dir][pkgRel] || underIgnored(pkgRel, t.ignored[pkg.Dir]) {
 		return change{}, false
 	}
+	stat, statErr := inputs.StatPath(eventPath, false)
+	if statErr != nil {
+		if _, known := t.watched[eventPath]; known {
+			t.forget(eventPath) // deleted; a directory created here later is new
+		}
+	}
 	if info, err := os.Lstat(eventPath); err == nil && info.IsDir() {
-		if t.watched[eventPath] {
+		if inode, known := t.watched[eventPath]; known && statErr == nil && inode == stat.Inode {
 			return change{}, false // an existing directory's own metadata changed
 		}
 		files, err := t.rescan(pkg)
@@ -131,6 +135,39 @@ func (t *tree) classify(eventPath string) (change, bool) {
 		return change{pkg: pkg, rels: append(inside, pkgRel)}, true
 	}
 	return change{pkg: pkg, rels: []string{pkgRel}}, true
+}
+
+// addWatches watches every listed directory not yet watched under its
+// current inode. A directory that was deleted and created again lost its
+// kernel watch with the old inode, so it is watched anew.
+func (t *tree) addWatches(pkg *workspace.Package, listing *inputs.Listing) (bool, error) {
+	added := false
+	for _, dir := range listing.Dirs {
+		absolute := filepath.Join(t.root, filepath.FromSlash(pkg.Dir), filepath.FromSlash(dir.Rel))
+		inode, known := t.watched[absolute]
+		if known && inode == dir.Stat.Inode {
+			continue
+		}
+		if known {
+			t.forget(absolute)
+		}
+		if err := t.backend.Add(absolute); err != nil {
+			return false, err
+		}
+		t.watched[absolute], added = dir.Stat.Inode, true
+	}
+	return added, nil
+}
+
+// forget drops a directory that is gone, and every watched one under it.
+// The kernel already dropped their watches; the error from Remove says so.
+func (t *tree) forget(dir string) {
+	for watched := range t.watched {
+		if watched == dir || strings.HasPrefix(watched, dir+"/") {
+			_ = t.backend.Remove(watched)
+			delete(t.watched, watched)
+		}
+	}
 }
 
 func (t *tree) owner(rel string) *workspace.Package {
