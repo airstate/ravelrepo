@@ -28,6 +28,10 @@ func (engine *Engine) reloadConfig(ctx context.Context) {
 	if err := engine.load(); err != nil {
 		engine.ws, engine.cfg, engine.graph, engine.rerunnable, engine.reporter = oldWS, oldCfg, old, oldRerunnable, oldReporter
 		engine.Printer.Notice("ravel: the new config is invalid, so the old one stays in use: %v", err)
+		// A reload can come from an overflow, which needs the rescan anyway.
+		if err := engine.tree.watch(engine.graph); err != nil {
+			engine.Printer.Notice("ravel: rescanning the watched packages failed: %v", err)
+		}
 		return
 	}
 	added, removed, changed := []string{}, []string{}, []string{}
@@ -63,9 +67,12 @@ func (engine *Engine) reloadConfig(ctx context.Context) {
 	if err := engine.tree.watch(engine.graph); err != nil {
 		engine.Printer.Notice("ravel: watching the new packages failed: %v", err)
 	}
-	if engine.Printer.JSON() {
+	switch {
+	case len(added)+len(removed)+len(changed) == 0:
+		// Nothing changed (a version bump, or a reload after an overflow).
+	case engine.Printer.JSON():
 		_ = engine.Printer.Event("config_reloaded", map[string]any{"added": added, "removed": removed, "changed": changed})
-	} else {
+	default:
 		engine.Printer.Notice("ravel: config reloaded (%d added, %d removed, %d changed)", len(added), len(removed), len(changed))
 	}
 	if len(starting) == 0 {

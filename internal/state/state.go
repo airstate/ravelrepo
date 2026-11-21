@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/social-square/ravel/internal/lock"
@@ -172,4 +173,22 @@ func removeIfExists(path string) error {
 		return err
 	}
 	return nil
+}
+
+// RemoveStaleMarkers deletes marker files a killed ravel left between
+// creating and removing them. An hour is far longer than any call holds one.
+func (store *Store) RemoveStaleMarkers() {
+	dir := filepath.Dir(store.markerPath())
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if !strings.HasPrefix(entry.Name(), "marker-") {
+			continue
+		}
+		if info, err := entry.Info(); err == nil && time.Since(info.ModTime()) > time.Hour {
+			_ = os.Remove(filepath.Join(dir, entry.Name()))
+		}
+	}
 }

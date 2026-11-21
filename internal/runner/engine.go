@@ -108,6 +108,7 @@ type Engine struct {
 // task has exited, or ctx is cancelled.
 func (engine *Engine) Run(ctx context.Context) ([]Result, error) {
 	engine.init()
+	engine.Store.RemoveStaleMarkers()
 	startedAtNs, err := engine.Store.Now()
 	if err != nil {
 		return nil, err

@@ -65,3 +65,21 @@ func TestOwnersAndWhy(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "input src/a.ts changed", why.Cause)
 }
+
+func TestStaleMarkersAreRemovedAndFreshOnesKept(t *testing.T) {
+	store := Open(t.TempDir())
+	_, err := store.Now()
+	require.NoError(t, err)
+	dir := filepath.Dir(store.markerPath())
+	old, fresh := filepath.Join(dir, "marker-old"), filepath.Join(dir, "marker-fresh")
+	require.NoError(t, os.WriteFile(old, nil, 0o644))
+	require.NoError(t, os.WriteFile(fresh, nil, 0o644))
+	twoHoursAgo := time.Now().Add(-2 * time.Hour)
+	require.NoError(t, os.Chtimes(old, twoHoursAgo, twoHoursAgo))
+
+	store.RemoveStaleMarkers()
+	_, err = os.Stat(old)
+	assert.True(t, os.IsNotExist(err))
+	_, err = os.Stat(fresh)
+	assert.NoError(t, err, "a marker in use is never touched")
+}

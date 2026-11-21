@@ -3,6 +3,7 @@ package runner
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"time"
 
 	"github.com/social-square/ravel/internal/cache"
@@ -63,10 +64,11 @@ func (engine *Engine) runTask(ctx context.Context, node *graph.Node) Result {
 		err := engine.writeStamp(node, prep, hash, depHashes, markerNs, "ran")
 		return engine.finish(node, started, Result{Outcome: OutcomeHashSkip, Hash: hash, Cause: decision.Cause}, err)
 	case freshness.Restore:
-		if result, ok := engine.restore(node, prep, hash, depHashes, markerNs, started); ok {
+		result, ok, fallback := engine.restore(node, prep, hash, depHashes, markerNs, started)
+		if ok {
 			return result
 		}
-		decision.Cause = "the cache entry was corrupt"
+		decision.Cause = fallback
 	}
 	return engine.execute(ctx, node, prep, hash, depHashes, markerNs, started, decision.Cause)
 }
@@ -94,16 +96,20 @@ func (engine *Engine) cacheAllowed(node *graph.Node) bool {
 		node.Def.CacheModeOrDefault() == config.CacheShared
 }
 
-func (engine *Engine) restore(node *graph.Node, prep *prepared, hash string, depHashes map[string]string, markerNs int64, started time.Time) (Result, bool) {
+// restore returns ok=false, with the reason, when the task must run instead.
+func (engine *Engine) restore(node *graph.Node, prep *prepared, hash string, depHashes map[string]string, markerNs int64, started time.Time) (Result, bool, string) {
 	if err := engine.claimOutputs(node, prep, hash); err != nil {
-		return engine.finish(node, started, Result{Outcome: OutcomeFailed}, err), true
+		return engine.finish(node, started, Result{Outcome: OutcomeFailed}, err), true, ""
 	}
 	logText, meta, err := engine.Cache.Restore(cache.Key(hash), engine.packageDir(node), engine.Store.TempDir(), node.Def.Outputs)
-	if errors.Is(err, cache.ErrCorrupt) || errors.Is(err, cache.ErrEvicted) {
-		return Result{}, false
+	if errors.Is(err, cache.ErrCorrupt) {
+		return Result{}, false, "the cache entry was corrupt"
+	}
+	if errors.Is(err, cache.ErrEvicted) {
+		return Result{}, false, "the cache entry was evicted during the restore"
 	}
 	if err != nil {
-		return engine.finish(node, started, Result{Outcome: OutcomeFailed}, err), true
+		return engine.finish(node, started, Result{Outcome: OutcomeFailed}, err), true, ""
 	}
 	engine.replay(node, logText)
 	err = engine.writeStamp(node, prep, hash, depHashes, markerNs, "restored")
@@ -111,7 +117,7 @@ func (engine *Engine) restore(node *graph.Node, prep *prepared, hash string, dep
 	if meta.BuiltIn != "" {
 		cause += " (built in " + meta.BuiltIn + ")"
 	}
-	return engine.finish(node, started, Result{Outcome: OutcomeRestored, Hash: hash, Cause: cause}, err), true
+	return engine.finish(node, started, Result{Outcome: OutcomeRestored, Hash: hash, Cause: cause}, err), true, ""
 }
 
 // claimOutputs deletes the node's stamp and records it as the owner of its
@@ -174,6 +180,9 @@ func (engine *Engine) changedDuringRun(node *graph.Node, prep *prepared, markerN
 		return false, nil
 	}
 	rehashed, err := hashing.HashFiles(racy, hashing.NewMemo())
+	if errors.Is(err, fs.ErrNotExist) {
+		return true, nil // deleted since the walk: changed
+	}
 	if err != nil {
 		return false, err
 	}

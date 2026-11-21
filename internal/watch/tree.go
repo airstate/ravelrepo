@@ -117,15 +117,18 @@ func (t *tree) classify(eventPath string) (change, bool) {
 	if t.ignored[pkg.Dir][pkgRel] || underIgnored(pkgRel, t.ignored[pkg.Dir]) {
 		return change{}, false
 	}
-	stat, statErr := inputs.StatPath(eventPath, false)
-	if statErr != nil {
+	if _, statErr := inputs.StatPath(eventPath, false); statErr != nil {
 		if _, known := t.watched[eventPath]; known {
 			t.forget(eventPath) // deleted; a directory created here later is new
 		}
 	}
 	if info, err := os.Lstat(eventPath); err == nil && info.IsDir() {
-		if inode, known := t.watched[eventPath]; known && statErr == nil && inode == stat.Inode {
-			return change{}, false // an existing directory's own metadata changed
+		// Never trust that a watched directory is the one still there: a
+		// directory deleted and created again before this event is handled
+		// often gets the freed inode number back (ext4, overlayfs), while
+		// its kernel watch died with the old one. Re-watch and rescan.
+		if _, known := t.watched[eventPath]; known {
+			t.forget(eventPath)
 		}
 		files, err := t.rescan(pkg)
 		if err != nil || t.ignored[pkg.Dir][pkgRel] {

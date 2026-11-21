@@ -16,7 +16,7 @@ type Config struct {
 	Cache  CacheSettings   `json:"cache,omitzero"`
 	Watch  WatchSettings   `json:"watch,omitzero"`
 	// TrustModificationTimes false makes every decision by content alone.
-	TrustModificationTimes *bool `json:"trustModificationTimes,omitempty" jsonschema:"description=true (default): skip a task when no input is newer than its stamp, and reuse a file's hash while its size\\, times and inode are unchanged. false: hash every input's content on every run (slower; never depends on file times)"`
+	TrustModificationTimes *bool `json:"trustModificationTimes,omitempty" jsonschema:"description=true (default): skip a task when no input is newer than its stamp\\, and reuse a file's hash while its size\\, times and inode are unchanged. false: hash every input's content on every run (slower; never depends on file times)"`
 
 	// Path is where the config was read from; not part of the file.
 	Path string `json:"-"`
@@ -140,13 +140,13 @@ func (task Task) CacheModeOrDefault() CacheMode {
 	return *task.Cache
 }
 
-// RerunDependenciesOrDefault returns the task's rerunDependencies value.
 // TrustsModificationTimes reports whether up-to-date checks may use file
 // times (the stat path and the memo), or must hash content only.
 func (config *Config) TrustsModificationTimes() bool {
 	return config == nil || config.TrustModificationTimes == nil || *config.TrustModificationTimes
 }
 
+// RerunDependenciesOrDefault returns the task's rerunDependencies value.
 func (task Task) RerunDependenciesOrDefault() bool {
 	return task.RerunDependencies == nil || *task.RerunDependencies
 }

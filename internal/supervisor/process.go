@@ -31,8 +31,13 @@ type Process struct {
 // groupPollInterval is how often a draining group is checked.
 const groupPollInterval = 10 * time.Millisecond
 
-// readerGrace is how long output may keep arriving once the group is empty.
-const readerGrace = 2 * time.Second
+// readerQuiet is how long the pipes must be quiet, once the group is empty,
+// before the readers stop; readerMax bounds the wait for a process outside
+// the group that keeps writing.
+const (
+	readerQuiet = 2 * time.Second
+	readerMax   = 10 * time.Second
+)
 
 // Start launches a task in its own process group. stdin is /dev/null: a
 // task in a background process group that read the terminal would stop with
@@ -66,10 +71,11 @@ func Start(spec Spec) (*Process, error) {
 	if onLine == nil {
 		onLine = func(Stream, string) {}
 	}
+	delivery := newLines(2, onLine)
 	var readers sync.WaitGroup
-	readers.Go(func() { readLines(stdoutRead, Stdout, onLine); _ = stdoutRead.Close() })
-	readers.Go(func() { readLines(stderrRead, Stderr, onLine); _ = stderrRead.Close() })
-	go process.supervise(cmd, &readers, stdoutRead, stderrRead)
+	readers.Go(func() { delivery.read(stdoutRead, Stdout); _ = stdoutRead.Close() })
+	readers.Go(func() { delivery.read(stderrRead, Stderr); _ = stderrRead.Close() })
+	go process.supervise(cmd, &readers, delivery, stdoutRead, stderrRead)
 	return process, nil
 }
 
@@ -78,24 +84,36 @@ func Start(spec Spec) (*Process, error) {
 // group, so kill(-pgid, 0) would never report the group empty before Wait.
 // While any member is alive the kernel keeps the group ID reserved, so the
 // later signals cannot reach an unrelated group.
-func (process *Process) supervise(cmd *exec.Cmd, readers *sync.WaitGroup, pipes ...*os.File) {
+func (process *Process) supervise(cmd *exec.Cmd, readers *sync.WaitGroup, delivery *lines, pipes ...*os.File) {
 	waitErr := cmd.Wait()
 	for groupAlive(process.Pgid, cmd.Process.Pid) {
 		time.Sleep(groupPollInterval)
 	}
-	// A process that left the group (setsid) can keep the pipes open for
-	// as long as it lives; its output after the group is gone is not the
-	// task's, so the readers get a short deadline rather than forever.
-	drained := make(chan struct{})
-	go func() { readers.Wait(); close(drained) }()
-	select {
-	case <-drained:
-	case <-time.After(readerGrace):
-		for _, pipe := range pipes {
-			_ = pipe.SetReadDeadline(time.Now())
+	// A process that left the group (setsid) can keep the pipes open for as
+	// long as it lives. Reading never waits on delivery, so once the pipes
+	// have been quiet for readerQuiet, everything the task wrote has been
+	// read: the readers get a deadline. readerMax bounds an escaped process
+	// that keeps writing.
+	emptyAt := time.Now()
+	readDone := make(chan struct{})
+	go func() { readers.Wait(); close(readDone) }()
+	ticker := time.NewTicker(groupPollInterval * 10)
+	defer ticker.Stop()
+	for waiting := true; waiting; {
+		select {
+		case <-readDone:
+			waiting = false
+		case <-ticker.C:
+			if delivery.quietFor() > readerQuiet || time.Since(emptyAt) > readerMax {
+				for _, pipe := range pipes {
+					_ = pipe.SetReadDeadline(time.Now())
+				}
+				<-readDone
+				waiting = false
+			}
 		}
-		<-drained
 	}
+	<-delivery.drained // every line read is delivered before Done
 	process.exitCode = cmd.ProcessState.ExitCode()
 	var exitError *exec.ExitError
 	if waitErr != nil && !errors.As(waitErr, &exitError) {

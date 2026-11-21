@@ -2,6 +2,7 @@ package supervisor
 
 import (
 	"os/exec"
+	"sync"
 	"testing"
 	"time"
 )
@@ -22,5 +23,31 @@ func TestAProcessThatLeftTheGroupDoesNotHoldDone(t *testing.T) {
 	case <-process.Done():
 	case <-time.After(7 * time.Second):
 		t.Fatal("Done waited for a process outside the group")
+	}
+}
+
+// A slow consumer (a paused terminal, a pipe into less) must delay output,
+// never lose it: the task exited, but every line it wrote is delivered.
+func TestASlowConsumerLosesNoOutput(t *testing.T) {
+	var mutex sync.Mutex
+	received := 0
+	process, err := Start(Spec{Script: "seq 1 3000", Dir: t.TempDir(), OnLine: func(Stream, string) {
+		time.Sleep(2 * time.Millisecond)
+		mutex.Lock()
+		received++
+		mutex.Unlock()
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-process.Done():
+	case <-time.After(60 * time.Second):
+		t.Fatal("Done never closed")
+	}
+	mutex.Lock()
+	defer mutex.Unlock()
+	if received != 3000 {
+		t.Fatalf("received %d of 3000 lines", received)
 	}
 }

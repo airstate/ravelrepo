@@ -124,7 +124,7 @@
     },
     "trustModificationTimes": {
       "type": "boolean",
-      "description": "true (default): skip a task when no input is newer than its stamp"
+      "description": "true (default): skip a task when no input is newer than its stamp, and reuse a file's hash while its size, times and inode are unchanged. false: hash every input's content on every run (slower; never depends on file times)"
     }
   },
   "additionalProperties": false,

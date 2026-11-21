@@ -135,3 +135,41 @@ func TestAnOverflowRescans(t *testing.T) {
 	box.fake.Emit(backend.Event{Overflow: true})
 	eventually(t, func() bool { return box.fake.Watching(filepath.Join(box.root, "packages/lib/src/burst")) }, "an overflow rescans, so a directory made during it is watched")
 }
+
+// Deleted and created again before the watch handles either event, a
+// directory often gets the freed inode number back (ext4, overlayfs) while
+// its kernel watch died: an equal inode must not pass for the same watch.
+func TestADirectoryRecreatedBeforeItsEventsAreHandledIsWatched(t *testing.T) {
+	root, pkgDir := dirFixture(t)
+	real, err := backend.New()
+	require.NoError(t, err)
+	defer real.Close()
+	tr := newTree(root, real)
+	pkg := &workspace.Package{Name: "p", Dir: "pkg"}
+	tr.packages = []*workspace.Package{pkg}
+	require.NoError(t, real.Add(root))
+	_, err = tr.rescan(pkg)
+	require.NoError(t, err)
+	d := filepath.Join(pkgDir, "d")
+	require.NoError(t, os.RemoveAll(d))
+	require.NoError(t, os.MkdirAll(d, 0o755))
+
+	rec, mutex := &eventRecorder{}, &sync.Mutex{}
+	drive(t, tr, real.Events(), rec, mutex)
+	require.Eventually(t, func() bool { return rec.saw(d) }, 10*time.Second, 10*time.Millisecond, "the re-create of d is reported")
+	after := filepath.Join(d, "after.txt")
+	require.Eventually(t, func() bool {
+		_ = os.WriteFile(after, []byte("y"), 0o644) // rewritten until seen: the re-watch races this write
+		return rec.saw(after)
+	}, 10*time.Second, 50*time.Millisecond, "an edit under the re-created directory arrives")
+}
+
+// An overflow rescans even when the config cannot be read at that moment.
+func TestAnOverflowRescansWhileTheConfigIsInvalid(t *testing.T) {
+	box := newSandbox(t, swap, nil)
+	eventually(t, func() bool { return box.count("app") == 1 }, "app starts")
+	fixture.File(t, box.root, "ravel.json", `{"tasks": {`) // half written
+	fixture.File(t, box.root, "packages/lib/src/burst/new.txt", "n\n")
+	box.fake.Emit(backend.Event{Overflow: true})
+	eventually(t, func() bool { return box.fake.Watching(filepath.Join(box.root, "packages/lib/src/burst")) }, "the overflow rescanned")
+}
