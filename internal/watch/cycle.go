@@ -25,7 +25,7 @@ func (engine *Engine) load() error {
 	if err != nil {
 		return err
 	}
-	built, err := graph.Build(ws, cfg, engine.Tasks, names, false)
+	built, err := graph.Build(ws, cfg, engine.Tasks, names, true)
 	if err != nil {
 		return err
 	}
@@ -66,7 +66,7 @@ func (engine *Engine) initialCycle(ctx context.Context) {
 	engine.remember(results)
 	for _, id := range engine.graph.Order {
 		node := engine.graph.Nodes[id]
-		if !node.Def.Persistent {
+		if !node.Def.Persistent || node.NoOp() {
 			continue
 		}
 		srv := &server{node: node, state: "waiting"}

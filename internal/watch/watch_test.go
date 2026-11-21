@@ -97,6 +97,8 @@ const swap = `{"persistent": true, "dependsOn": ["build:no-check"], "restart": "
 func TestStartsOnlyTheSelectedGraph(t *testing.T) {
 	box := newSandbox(t, swap, nil)
 	eventually(t, func() bool { return box.count("app") == 1 }, "app starts")
+	eventually(t, func() bool { return len(box.status(t).Tasks) > 0 }, "status written")
+	assert.Len(t, box.status(t).Tasks, 1, "lib has no dev script: its no-op dev node starts no process")
 
 	box.edit(t, "packages/lib/src/a.txt", "a changed\n")
 	eventually(t, func() bool { return box.count("app") == 2 }, "a dependency change restarts app")

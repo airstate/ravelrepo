@@ -70,7 +70,7 @@ func newGraph(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			built, err := graph.Build(ws, cfg, tasks, names, false)
+			built, err := graph.Build(ws, cfg, tasks, names, true)
 			if err != nil {
 				return err
 			}

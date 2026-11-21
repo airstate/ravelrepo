@@ -75,7 +75,7 @@ func (app *App) run(ctx context.Context, tasks []string, flags runFlags) error {
 	if err != nil {
 		return err
 	}
-	built, err := graph.Build(ws, cfg, tasks, names, false)
+	built, err := graph.Build(ws, cfg, tasks, names, true)
 	if err != nil {
 		return err
 	}

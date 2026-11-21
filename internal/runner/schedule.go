@@ -63,7 +63,7 @@ func (engine *Engine) runNode(ctx context.Context, node *graph.Node, slots chan 
 		engine.record(Result{Task: node.ID, Outcome: OutcomeCancelled, Cause: "the run was stopped"})
 		return
 	}
-	if node.Def.Persistent {
+	if node.Def.Persistent && !node.NoOp() {
 		engine.startPersistent(ctx, node)
 		return
 	}

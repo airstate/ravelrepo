@@ -82,6 +82,9 @@ func (engine *Engine) reloadConfig(ctx context.Context) {
 	results := engine.runSubgraph(ctx, deps, nil)
 	engine.remember(results)
 	for id := range starting {
+		if engine.graph.Nodes[id].NoOp() {
+			continue // its dependencies ran above; there is nothing to start
+		}
 		srv := &server{node: engine.graph.Nodes[id], state: "waiting"}
 		engine.servers[id] = srv
 		if blocked := failedDep(engine.graph, id, results); blocked != "" {
