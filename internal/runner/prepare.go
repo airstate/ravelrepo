@@ -50,6 +50,7 @@ type prepared struct {
 	stamp       state.Stamp
 	roots       []string
 	pathsDigest string
+	digests     map[string]string // input path -> content digest, once hashed
 }
 
 func (engine *Engine) packageDir(node *graph.Node) string {
@@ -109,10 +110,12 @@ func (engine *Engine) prepare(node *graph.Node, depHashes map[string]string, wat
 	return result, nil
 }
 
-// newerThan returns the first input file changed after startedAtNs.
+// newerThan returns the first input file changed at or after startedAtNs.
+// "At" counts: file systems stamp from a coarse clock (a few ms on Linux),
+// so an edit in the same tick as the marker carries the marker's time.
 func newerThan(selection inputs.Selection, startedAtNs int64) string {
 	for _, file := range selection.Files {
-		if file.Stat.ChangedNs() > startedAtNs {
+		if file.Stat.ChangedNs() >= startedAtNs {
 			return file.Rel
 		}
 	}
@@ -141,6 +144,10 @@ func (engine *Engine) hash(node *graph.Node, prep *prepared, depHashes map[strin
 	prep.scan.memoMutex.Unlock()
 	if err != nil {
 		return "", err
+	}
+	prep.digests = make(map[string]string, len(result.Files))
+	for _, file := range result.Files {
+		prep.digests[file.Rel] = file.Digest
 	}
 	workspaceDigest, err := engine.workspaceDigest()
 	if err != nil {

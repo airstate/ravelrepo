@@ -140,7 +140,9 @@ func (engine *Engine) writeStamp(node *graph.Node, prep *prepared, hash string, 
 
 // changedDuringRun re-stats the inputs after a run: an edit, addition or
 // deletion that landed while the task ran means its outputs may not match
-// its hash.
+// its hash. An input stamped after the marker's tick changed; one stamped in
+// that very tick is racy (the clock is coarse), so its content is hashed
+// again and compared with the digest the task hash used.
 func (engine *Engine) changedDuringRun(node *graph.Node, prep *prepared, markerNs int64) (bool, error) {
 	listing, err := inputs.Walk(engine.Root, node.Package.Dir)
 	if err != nil {
@@ -150,7 +152,31 @@ func (engine *Engine) changedDuringRun(node *graph.Node, prep *prepared, markerN
 	if err != nil {
 		return false, err
 	}
-	return newerThan(selection, markerNs) != "" || pathsDigest(selection) != prep.pathsDigest, nil
+	if pathsDigest(selection) != prep.pathsDigest {
+		return true, nil
+	}
+	racy := []inputs.File{}
+	for _, file := range selection.Files {
+		switch changed := file.Stat.ChangedNs(); {
+		case changed > markerNs:
+			return true, nil
+		case changed == markerNs:
+			racy = append(racy, file)
+		}
+	}
+	if len(racy) == 0 {
+		return false, nil
+	}
+	rehashed, err := hashing.HashFiles(racy, hashing.NewMemo())
+	if err != nil {
+		return false, err
+	}
+	for _, file := range rehashed.Files {
+		if prep.digests[file.Rel] != file.Digest {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (engine *Engine) finish(node *graph.Node, started time.Time, result Result, err error) Result {

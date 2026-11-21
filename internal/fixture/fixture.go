@@ -63,6 +63,23 @@ func WriteAt(t testing.TB, root string, workspace Workspace) {
 	for name, content := range workspace.Files {
 		File(t, root, name, content)
 	}
+	// A run started in the tick the files were written in would see them as
+	// racy and take the hash path; tests expect the stat path.
+	NextClockTick(t, root)
+}
+
+// NextClockTick waits until the file system's clock has moved past now.
+func NextClockTick(t testing.TB, dir string) {
+	t.Helper()
+	probe := filepath.Join(dir, ".clock-probe")
+	if err := os.WriteFile(probe, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(probe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	AfterClockTick(t, dir, info.ModTime().UnixNano())
 }
 
 func writePackage(t testing.TB, root string, pkg Package) {
