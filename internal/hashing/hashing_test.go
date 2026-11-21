@@ -187,3 +187,20 @@ func TestWorkspaceDigestSeesOverridesAndLockfile(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEqual(t, withOverride, withLock)
 }
+
+// An entry that was racy when saved stays untrusted until it is read again,
+// even after a later save moves the memo's write time past it.
+func TestARacyEntryIsDroppedRatherThanTrustedByALaterSave(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "memo.bin")
+	memo := NewMemo()
+	memo.WrittenAtNs = 100
+	memo.Entries["racy.ts"] = MemoEntry{Size: 1, MtimeNs: 100, CtimeNs: 100, Digest: String("old")}
+	memo.Entries["settled.ts"] = MemoEntry{Size: 1, MtimeNs: 50, CtimeNs: 50, Digest: String("ok")}
+	memo.Remember("fresh.ts", inputs.Stat{Size: 1, MtimeNs: 150, CtimeNs: 150}, String("new"))
+	require.NoError(t, memo.Save(path, 200))
+
+	loaded := LoadMemo(path)
+	assert.NotContains(t, loaded.Entries, "racy.ts", "never re-read since it was racy")
+	assert.Contains(t, loaded.Entries, "settled.ts")
+	assert.Contains(t, loaded.Entries, "fresh.ts", "hashed in this run")
+}

@@ -53,19 +53,26 @@ func fileDigest(file inputs.File, memo *Memo, memoMutex *sync.Mutex, reads *atom
 	if file.LinkTarget != "" {
 		return String("symlink:" + file.LinkTarget), nil
 	}
+	// Stat again: the walk may be older than an edit made since (a task of
+	// the same package that ran first, or a person), and the memo must be
+	// judged against the file as it is now.
+	stat, err := inputs.StatPath(file.Path, true)
+	if err != nil {
+		return Digest{}, err
+	}
 	memoMutex.Lock()
-	digest, ok := memo.Reusable(file.Rel, file.Stat)
+	digest, ok := memo.Reusable(file.Rel, stat)
 	memoMutex.Unlock()
 	if ok {
 		return digest, nil
 	}
 	reads.Add(1)
-	digest, err := File(file.Path)
+	digest, err = File(file.Path)
 	if err != nil {
 		return Digest{}, err
 	}
 	memoMutex.Lock()
-	memo.Remember(file.Rel, file.Stat, digest)
+	memo.Remember(file.Rel, stat, digest)
 	memoMutex.Unlock()
 	return digest, nil
 }

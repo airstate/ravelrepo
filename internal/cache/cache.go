@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -19,6 +20,10 @@ import (
 
 // ErrCorrupt means an entry failed its integrity check and was deleted.
 var ErrCorrupt = errors.New("cache entry is corrupt")
+
+// ErrEvicted means the entry disappeared while it was being restored (a
+// rav cache prune or clear in another checkout); the caller runs the task.
+var ErrEvicted = errors.New("cache entry was evicted")
 
 // Cache is a cache directory.
 type Cache struct {
@@ -116,6 +121,9 @@ func (cache *Cache) Store(key string, meta Meta, packageDir string, files []stri
 func (cache *Cache) Restore(key, packageDir, scratchDir string, globs []string) ([]byte, Meta, error) {
 	meta := Meta{}
 	if err := lock.ReadJSON(cache.metaPath(key), &meta); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, Meta{}, ErrEvicted
+		}
 		return nil, Meta{}, err
 	}
 	actual, err := hashing.File(cache.archive(key))
@@ -141,6 +149,9 @@ func (cache *Cache) Restore(key, packageDir, scratchDir string, globs []string) 
 	if errors.Is(err, errUnsafePath) {
 		cache.discard(key)
 		return nil, Meta{}, ErrCorrupt
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, Meta{}, ErrEvicted // nothing was swapped in yet
 	}
 	if err != nil {
 		return nil, Meta{}, err

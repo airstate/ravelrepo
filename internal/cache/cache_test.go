@@ -186,3 +186,15 @@ func setLastUse(t *testing.T, cache *Cache, key string, seconds int64) {
 	stamp := time.Unix(seconds, 0)
 	require.NoError(t, os.Chtimes(cache.metaPath(key), stamp, stamp))
 }
+
+func TestAnEntryEvictedDuringRestoreIsAMiss(t *testing.T) {
+	cache := &Cache{Dir: t.TempDir()}
+	pkg := builtPackage(t)
+	storeBuilt(t, cache, pkg, "k")
+	require.True(t, cache.Has("k"))
+	_, err := cache.Clear() // another checkout's rav cache clear, between Has and Restore
+	require.NoError(t, err)
+
+	_, _, err = cache.Restore("k", pkg, t.TempDir(), []string{"dist/**"})
+	assert.ErrorIs(t, err, ErrEvicted, "the caller runs the task instead of failing")
+}

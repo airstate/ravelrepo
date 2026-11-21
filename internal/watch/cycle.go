@@ -31,7 +31,11 @@ func (engine *Engine) load() error {
 	}
 	engine.ws, engine.cfg, engine.graph = ws, cfg, built
 	engine.rerunnable = rerunnable(built)
-	engine.reporter = &runner.PrinterReporter{Printer: engine.Printer}
+	if engine.reporter == nil {
+		// One for the watch's life: server output goroutines hold it, and a
+		// reload must not swap it under them.
+		engine.reporter = &runner.PrinterReporter{Printer: engine.Printer}
+	}
 	return nil
 }
 

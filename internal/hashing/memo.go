@@ -30,6 +30,9 @@ type Memo struct {
 	Version     int
 	WrittenAtNs int64 // on the marker clock, see Reusable
 	Entries     map[string]MemoEntry
+
+	// remembered lists the entries hashed in this run; not saved.
+	remembered map[string]bool
 }
 
 // NewMemo returns an empty memo.
@@ -52,6 +55,15 @@ func LoadMemo(path string) *Memo {
 
 // Save writes the memo atomically, stamped with writtenAtNs.
 func (memo *Memo) Save(path string, writtenAtNs int64) error {
+	// An entry that was racy under the old write time and was not read
+	// again in this run would look settled under the new one: drop it, so
+	// it is read next time (git's racy-index rule).
+	for rel, entry := range memo.Entries {
+		racy := entry.MtimeNs >= memo.WrittenAtNs || entry.CtimeNs >= memo.WrittenAtNs
+		if racy && !memo.remembered[rel] {
+			delete(memo.Entries, rel)
+		}
+	}
 	memo.WrittenAtNs = writtenAtNs
 	var buffer bytes.Buffer
 	if err := gob.NewEncoder(&buffer).Encode(memo); err != nil {
@@ -82,6 +94,10 @@ func (memo *Memo) Reusable(rel string, stat inputs.Stat) (Digest, bool) {
 
 // Remember records a freshly computed digest.
 func (memo *Memo) Remember(rel string, stat inputs.Stat, digest Digest) {
+	if memo.remembered == nil {
+		memo.remembered = map[string]bool{}
+	}
+	memo.remembered[rel] = true
 	memo.Entries[rel] = MemoEntry{Size: stat.Size, MtimeNs: stat.MtimeNs, CtimeNs: stat.CtimeNs, Inode: stat.Inode, Digest: digest}
 }
 

@@ -144,7 +144,7 @@ func (task Task) CacheModeOrDefault() CacheMode {
 // TrustsModificationTimes reports whether up-to-date checks may use file
 // times (the stat path and the memo), or must hash content only.
 func (config *Config) TrustsModificationTimes() bool {
-	return config.TrustModificationTimes == nil || *config.TrustModificationTimes
+	return config == nil || config.TrustModificationTimes == nil || *config.TrustModificationTimes
 }
 
 func (task Task) RerunDependenciesOrDefault() bool {

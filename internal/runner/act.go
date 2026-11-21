@@ -99,7 +99,7 @@ func (engine *Engine) restore(node *graph.Node, prep *prepared, hash string, dep
 		return engine.finish(node, started, Result{Outcome: OutcomeFailed}, err), true
 	}
 	logText, meta, err := engine.Cache.Restore(cache.Key(hash), engine.packageDir(node), engine.Store.TempDir(), node.Def.Outputs)
-	if errors.Is(err, cache.ErrCorrupt) {
+	if errors.Is(err, cache.ErrCorrupt) || errors.Is(err, cache.ErrEvicted) {
 		return Result{}, false
 	}
 	if err != nil {

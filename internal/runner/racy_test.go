@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/social-square/ravel/internal/config"
 	"github.com/social-square/ravel/internal/fixture"
 	"github.com/social-square/ravel/internal/graph"
 	"github.com/social-square/ravel/internal/hashing"
@@ -21,7 +22,7 @@ import (
 func TestAnInputInTheMarkersTickIsJudgedByContent(t *testing.T) {
 	root := fixture.Write(t, fixture.Workspace{Packages: []fixture.Package{{Name: "@x/lib", Dir: "packages/lib", Files: map[string]string{"src/a.txt": "aaaa"}}}})
 	path := filepath.Join(root, "packages/lib/src/a.txt")
-	engine := &Engine{Root: root}
+	engine := &Engine{Root: root, Config: &config.Config{}}
 	node := &graph.Node{ID: "@x/lib#build", Package: &workspace.Package{Name: "@x/lib", Dir: "packages/lib"}}
 
 	listing, err := inputs.Walk(root, "packages/lib")

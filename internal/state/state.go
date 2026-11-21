@@ -64,15 +64,22 @@ func (store *Store) markerPath() string    { return store.path("marker") }
 // own clock can disagree (Docker Desktop's VM clock drifts after the Mac
 // sleeps), so every time ravel compares with an mtime comes from here.
 func (store *Store) Now() (int64, error) {
-	path := store.markerPath()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	// A file of its own per call: two concurrent calls on one marker could
+	// each read the other's later write.
+	dir := filepath.Dir(store.markerPath())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return 0, err
 	}
-	stamp := []byte(strconv.FormatInt(time.Now().UnixNano(), 10))
-	if err := os.WriteFile(path, stamp, 0o644); err != nil {
+	file, err := os.CreateTemp(dir, "marker-")
+	if err != nil {
 		return 0, err
 	}
-	info, err := os.Stat(path)
+	defer os.Remove(file.Name())
+	defer file.Close()
+	if _, err := file.WriteString(strconv.FormatInt(time.Now().UnixNano(), 10)); err != nil {
+		return 0, err
+	}
+	info, err := file.Stat()
 	if err != nil {
 		return 0, err
 	}
