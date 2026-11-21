@@ -33,8 +33,8 @@ How to work on it: [docs/development.md](docs/development.md).
 
 - Go, following search-engine's conventions. `gofmt`, `go vet`, and
   `go test -race ./...` pass on the macOS host and in the mono container.
-- Dependencies are vendored. After changing `go.mod`, run `go mod vendor`;
-  CI checks that `vendor/` is current.
+- After changing dependencies, run `go mod tidy`; CI checks that `go.mod` and
+  `go.sum` are tidy.
 - Every command prints human text or JSON; JSON mode writes only JSON to
   stdout. A new command gets both, and a case in `internal/cli/cli_test.go`.
 - Errors are `diag.Error` with a stable code and, where one exists, a

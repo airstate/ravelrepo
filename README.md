@@ -19,8 +19,8 @@ that binary until the source, the Go version or the platform changes.
 - The binary is stored at `$RAVEL_CACHE_DIR/bin/<key>/ravel`, else at
   `<main checkout>/.ravel-cache/bin/<key>/ravel`, so the main checkout and
   every worktree share one build.
-- Building needs the Go version in `go.mod` or newer. Dependencies are vendored,
-  so the build downloads nothing.
+- Building needs the Go version in `go.mod` or newer. The first build downloads
+  ravel's modules into Go's module cache, verified against `go.sum`.
 - Without an install, run the shim directly: `sh tools/ravel/bin/ravel.sh ls`.
 
 ## Commands

@@ -9,8 +9,8 @@ docker compose run --rm --no-deps -e GOWORK=off mono \
 
 Both must pass: the macOS host is raw macOS (FSEvents, no `Pdeathsig`), the
 container is Linux on a Docker Desktop bind mount. CI (`.github/workflows/ravel.yml`)
-adds raw Linux and a `golang` container, and checks `gofmt` and that `vendor/`
-is current. ravel needs Go 1.26 or newer; the mono image ships 1.27.
+adds raw Linux and a `golang` container, and checks `gofmt` and that `go.mod`
+and `go.sum` are tidy. ravel needs Go 1.26 or newer; the mono image ships 1.27.
 
 ## Layout
 
@@ -59,9 +59,9 @@ host twice, and prints a PASS or FAIL line per check.
 ## The shim
 
 `bin/ravel.sh` is every `package.json` bin's target. It hashes the Go sources
-(not tests), `go.mod`, `go.sum`, `vendor/modules.txt`, `go env GOVERSION` and
+(not tests), `go.mod`, `go.sum`, `go env GOVERSION` and
 `uname -sm` with `cksum`, and runs `<cache>/bin/<key>/ravel`, building it first
-when it is missing (`-mod=vendor -trimpath -buildvcs=false`, `GOWORK=off`,
+when it is missing (`-mod=readonly -trimpath -buildvcs=false`, `GOWORK=off`,
 cgo only on macOS). Concurrent first runs each build and rename into place; the
 copies are identical. It never builds from a pnpm lifecycle script, so Docker
 and CI installs need no Go. A call costs about 75 ms on the host and 20 ms in
@@ -74,5 +74,5 @@ lipgloss (styles, tables), hujson (JSONC), invopop/jsonschema, yaml.v3,
 dominikbraun/graph, doublestar (globs), go-git's gitignore, zeebo/xxh3,
 klauspost/compress (zstd), renameio (atomic writes), gofrs/flock, x/sync,
 fsnotify and fsnotify/fsevents, gopsutil (process start times), clockwork (fake
-clock), levenshtein (suggestions), testify. They are vendored: run
-`go mod vendor` after changing `go.mod`.
+clock), levenshtein (suggestions), testify. Modules download into Go's module cache on a
+first build and are verified against `go.sum`.

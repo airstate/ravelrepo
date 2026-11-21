@@ -1,5 +1,6 @@
 #!/bin/sh
 # Runs ravel, building it first when no binary matches the current sources.
+# A first build downloads modules into Go's module cache, verified by go.sum.
 # The binary is keyed by the sources, the Go version and the platform, so
 # every checkout at the same ravel source shares one build.
 set -eu
@@ -25,7 +26,7 @@ key=$(
 	{
 		echo "$sources"
 		echo "$sources" | xargs cat
-		cat go.mod go.sum vendor/modules.txt
+		cat go.mod go.sum
 		go env GOVERSION
 		uname -sm
 	} | cksum | awk '{ print $1 "-" $2 }'
@@ -46,7 +47,7 @@ if [ ! -x "$binary" ]; then
 	temporary=$bin_root/$key/ravel.$$.tmp
 	cgo=0
 	[ "$(uname -s)" = Darwin ] && cgo=1 # FSEvents is a C API
-	if ! (cd "$source_dir" && GOWORK=off GOFLAGS= CGO_ENABLED=$cgo go build -mod=vendor -buildvcs=false -trimpath \
+	if ! (cd "$source_dir" && GOWORK=off GOFLAGS= CGO_ENABLED=$cgo go build -mod=readonly -buildvcs=false -trimpath \
 		-ldflags "-s -w -X github.com/social-square/ravel/internal/cli.Version=$key" -o "$temporary" ./cmd/ravel); then
 		rm -f "$temporary"
 		echo "ravel: the build failed; see the go output above" >&2
