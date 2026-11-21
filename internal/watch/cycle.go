@@ -139,7 +139,7 @@ func (engine *Engine) afterCycle(srv *server, results map[string]runner.Result, 
 	switch {
 	case stoppedFirst:
 		engine.startServer(srv)
-		engine.say(id, "↻ restarted ← %s", firstNonEmpty(cause, "a dependency re-ran"))
+		engine.announceRestart(id, firstNonEmpty(cause, "a dependency re-ran"), 0)
 	case cause != "" && restartable(def):
 		engine.restartServer(srv, cause)
 	}

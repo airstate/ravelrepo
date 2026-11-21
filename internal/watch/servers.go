@@ -76,7 +76,7 @@ func (engine *Engine) restartServer(srv *server, cause string) {
 	engine.stopServer(srv)
 	engine.startServer(srv)
 	srv.lastRestart = &Event{At: started, Message: cause}
-	engine.say(srv.node.ID, "↻ restarted (%s) ← %s", engine.Clock.Since(started).Round(time.Millisecond), cause)
+	engine.announceRestart(srv.node.ID, cause, engine.Clock.Since(started))
 	engine.publishStatus()
 }
 

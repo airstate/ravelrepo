@@ -191,3 +191,12 @@ func (engine *Engine) say(task string, format string, args ...any) {
 	}
 	engine.Printer.Line("%s %s", engine.reporter.Prefix(task), fmt.Sprintf(format, args...))
 }
+
+// announceRestart reports a restart: a line for people, an event for programs.
+func (engine *Engine) announceRestart(task, cause string, took time.Duration) {
+	if engine.Printer.JSON() {
+		_ = engine.Printer.Event("restarted", map[string]any{"task": task, "cause": cause, "durationMs": took.Milliseconds()})
+		return
+	}
+	engine.say(task, "↻ restarted (%s) ← %s", took.Round(time.Millisecond), cause)
+}
