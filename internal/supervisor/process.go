@@ -126,6 +126,10 @@ func (process *Process) signal(sig syscall.Signal) {
 	}
 }
 
+// GroupRunning reports whether any member of the group still runs. On Linux
+// a zombie does not count (see groupAlive).
+func GroupRunning(pgid int) bool { return groupAlive(pgid, pgid) }
+
 func signalReachesGroup(pgid int) bool {
 	err := syscall.Kill(-pgid, 0)
 	return err == nil || errors.Is(err, syscall.EPERM)

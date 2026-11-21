@@ -74,6 +74,7 @@ func TestOldMtimeOnNewContentIsCaughtThroughCtime(t *testing.T) {
 	before, err := inputs.StatPath(path, false)
 	require.NoError(t, err)
 
+	fixture.AfterClockTick(t, root, before.CtimeNs)
 	require.NoError(t, os.WriteFile(path, []byte("bbbb"), 0o644)) // same size
 	past := time.Unix(0, before.MtimeNs)
 	require.NoError(t, os.Chtimes(path, past, past)) // restore the old mtime, as tar -x does

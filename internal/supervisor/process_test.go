@@ -79,7 +79,7 @@ func TestStopReachesBackgroundGrandchildrenThatIgnoreSIGINT(t *testing.T) {
 	started := time.Now()
 	process.Stop(300 * time.Millisecond)
 
-	assert.False(t, signalReachesGroup(process.Pgid), "no member of the group is left")
+	assert.False(t, GroupRunning(process.Pgid), "no member of the group still runs")
 	assert.Less(t, time.Since(started), 5*time.Second)
 }
 
@@ -99,7 +99,7 @@ func TestDoneWaitsForTheWholeGroup(t *testing.T) {
 	waitDone(t, process)
 
 	assert.GreaterOrEqual(t, time.Since(started), 300*time.Millisecond)
-	assert.False(t, signalReachesGroup(process.Pgid))
+	assert.False(t, GroupRunning(process.Pgid))
 }
 
 func TestStopAfterExitIsHarmless(t *testing.T) {

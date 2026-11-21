@@ -4,7 +4,6 @@
 package groups
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +15,7 @@ import (
 	"github.com/shirou/gopsutil/v4/process"
 
 	"github.com/social-square/ravel/internal/lock"
+	"github.com/social-square/ravel/internal/supervisor"
 )
 
 // Record is one task group and the ravel that owns it. Start times tell a
@@ -102,11 +102,11 @@ func (record Record) OwnerAlive() bool {
 	return started != 0 && started == record.OwnerStartMs
 }
 
-// GroupAlive reports whether the group still has members that are ours: a
-// leader with the recorded start time, or no leader at all (its
-// grandchildren keep the group, and its ID, alive).
+// GroupAlive reports whether the group still has running members that are
+// ours: a leader with the recorded start time, or no leader at all (its
+// grandchildren keep the group, and its ID, alive). Zombies do not count.
 func (record Record) GroupAlive() bool {
-	if err := syscall.Kill(-record.Pgid, 0); errors.Is(err, syscall.ESRCH) {
+	if !supervisor.GroupRunning(record.Pgid) {
 		return false
 	}
 	leader := startMs(record.Pgid)

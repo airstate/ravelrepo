@@ -28,7 +28,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	binary = filepath.Join(dir, "rav")
-	build := exec.Command("go", "build", "-o", binary, "../../cmd/ravel")
+	build := exec.Command("go", "build", "-buildvcs=false", "-o", binary, "../../cmd/ravel")
 	build.Stdout, build.Stderr = os.Stdout, os.Stderr
 	if err := build.Run(); err != nil {
 		panic("build rav: " + err.Error())
@@ -223,6 +223,12 @@ func TestAKilledRavelLeavesNoTaskRunning(t *testing.T) {
 	command := box.command(box.root, "watch", "dev", "--filter=@x/api...")
 	require.NoError(t, command.Start())
 	eventually(t, func() bool { return box.count("starts-api") == 1 }, "api starts")
+	// The server can start before ravel records its group; a kill in between
+	// would leave nothing for rav clean to find.
+	eventually(t, func() bool {
+		entries, _ := os.ReadDir(filepath.Join(box.root, ".ravel", runtime.GOOS+"-"+runtime.GOARCH, "groups"))
+		return len(entries) > 0
+	}, "the group is recorded")
 	require.NoError(t, command.Process.Kill())
 	_ = command.Wait()
 

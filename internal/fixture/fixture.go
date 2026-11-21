@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Package describes one package in a fixture workspace.
@@ -117,4 +118,27 @@ func Script(pairs ...string) map[string]string {
 		scripts[name] = command
 	}
 	return scripts
+}
+
+// AfterClockTick waits until the file system's clock, as stamped on a probe
+// file in dir, is past afterNs. Linux stamps files from a coarse clock (one
+// tick is a few ms), so two writes in one tick get equal times.
+func AfterClockTick(t testing.TB, dir string, afterNs int64) {
+	t.Helper()
+	probe := filepath.Join(dir, ".clock-probe")
+	defer os.Remove(probe)
+	for range 1000 {
+		if err := os.WriteFile(probe, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		info, err := os.Stat(probe)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.ModTime().UnixNano() > afterNs {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("the file system clock did not advance")
 }

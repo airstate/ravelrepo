@@ -19,6 +19,7 @@ import (
 	"github.com/social-square/ravel/internal/groups"
 	"github.com/social-square/ravel/internal/lock"
 	"github.com/social-square/ravel/internal/state"
+	"github.com/social-square/ravel/internal/supervisor"
 )
 
 func sampleWorkspace(t *testing.T) string {
@@ -142,8 +143,8 @@ func TestCleanStopsOnlyGroupsWhoseRavelIsGone(t *testing.T) {
 	stopped := document(t, stdout)["stopped"].([]any)
 	require.Len(t, stopped, 1)
 	assert.EqualValues(t, orphan.Process.Pid, stopped[0].(map[string]any)["pgid"])
-	assert.Eventually(t, func() bool { return syscall.Kill(-orphan.Process.Pid, 0) != nil }, 5*time.Second, 20*time.Millisecond)
-	assert.NoError(t, syscall.Kill(-owned.Process.Pid, 0), "a live ravel's group is never touched")
+	assert.Eventually(t, func() bool { return !supervisor.GroupRunning(orphan.Process.Pid) }, 5*time.Second, 20*time.Millisecond)
+	assert.True(t, supervisor.GroupRunning(owned.Process.Pid), "a live ravel's group is never touched")
 }
 
 func startGroup(t *testing.T) *exec.Cmd {

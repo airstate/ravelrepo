@@ -121,12 +121,6 @@ func TestSymlinks(t *testing.T) {
 
 func TestDeletingAFileMovesItsDirectory(t *testing.T) {
 	root := tree(t)
-	before, err := Walk(root, "apps/core")
-	require.NoError(t, err)
-	require.NoError(t, os.Remove(filepath.Join(root, "apps", "core", "src", "deep", "c.ts")))
-	after, err := Walk(root, "apps/core")
-	require.NoError(t, err)
-
 	find := func(listing *Listing, rel string) Dir {
 		for _, dir := range listing.Dirs {
 			if dir.Rel == rel {
@@ -136,6 +130,13 @@ func TestDeletingAFileMovesItsDirectory(t *testing.T) {
 		t.Fatalf("no dir %q", rel)
 		return Dir{}
 	}
+	before, err := Walk(root, "apps/core")
+	require.NoError(t, err)
+	fixture.AfterClockTick(t, root, find(before, "src/deep").Stat.ChangedNs())
+	require.NoError(t, os.Remove(filepath.Join(root, "apps", "core", "src", "deep", "c.ts")))
+	after, err := Walk(root, "apps/core")
+	require.NoError(t, err)
+
 	assert.Greater(t, find(after, "src/deep").Stat.ChangedNs(), find(before, "src/deep").Stat.ChangedNs()-1)
 	assert.NotEqual(t, find(before, "src/deep").Stat, find(after, "src/deep").Stat)
 }
