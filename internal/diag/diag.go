@@ -42,6 +42,7 @@ const (
 	CodeWatchNotRunning  Code = "watch.not_running"
 	CodeCache            Code = "cache.invalid"
 	CodeInternal         Code = "internal.error"
+	CodeInterrupted      Code = "run.interrupted"
 )
 
 // Error is a failure the user can act on.

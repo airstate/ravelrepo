@@ -132,6 +132,10 @@ func (app *App) report(err error) {
 		app.Printer = &output.Printer{Out: app.Stdout, Err: app.Stderr, Mode: output.ModeHuman, Now: nowFunc}
 	}
 	failure := diag.As(err)
+	if failure.Code == diag.CodeInterrupted && !app.Printer.JSON() {
+		app.Printer.Notice("%s", app.Printer.Paint(styleMuted, "ravel: "+failure.Message))
+		return
+	}
 	var plain *diag.Error
 	if !errors.As(err, &plain) {
 		failure = diag.New(diag.CodeUsage, "%v", err).WithSuggestion("run with --help to see the usage")

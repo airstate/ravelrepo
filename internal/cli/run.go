@@ -218,5 +218,5 @@ func interrupted(sig os.Signal) error {
 	if sig == syscall.SIGTERM {
 		exit = diag.ExitTerminated
 	}
-	return &diag.Error{Code: diag.CodeUsage, Message: "stopped by " + sig.String(), Exit: exit}
+	return &diag.Error{Code: diag.CodeInterrupted, Message: "stopped by " + sig.String(), Exit: exit}
 }
