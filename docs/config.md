@@ -61,7 +61,7 @@ cannot know whether a server reads its dependencies' output once or watches it.
 
 | `rerunDependencies` | `restart`                 | A restart happens when                          | Example in this repo                                                                 |
 | ------------------- | ------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `true`              | `"swap"` / `"stop-first"` | a dependency task's **hash** changed this cycle | core, maz, centrifuge, profiler, companion-server, search-engine, mcp-compute `#dev` |
+| `true`              | `"swap"` / `"stop-first"` | a dependency task's **hash** changed this cycle | core, maz, centrifuge, profiler, companion-server, search-engine, general-compute-framework `#dev` |
 | `true`              | `false`                   | never; the process notices the new files itself | a server under `node --watch dist/…`                                                 |
 | `false`             | `false`                   | never                                           | `next dev` in app, command, business, gallery, horoscope-ui                          |
 | `false`             | `"swap"` / `"stop-first"` | one of the task's own `inputs` changed          | a server run straight from source                                                    |
