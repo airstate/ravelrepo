@@ -53,6 +53,13 @@ nothing, but its `dependsOn` still applies. So `rav watch dev
 --filter=@acme/web...` still builds `build:no-check` in every package
 `@acme/web` imports, even those with no `dev` script (turbo's `<NONEXISTENT>` nodes).
 
+## package.json
+
+ravel reads each workspace package's `name`, `scripts`, `dependencies`,
+`devDependencies` and `optionalDependencies`. A package with no `name`, or with
+`"ravel": {"internal": true}`, is left out of the graph, so a tooling package
+(such as a [version-pinning shim](pinning.md)) never gets tasks.
+
 ## rerunDependencies × restart
 
 `restart` decides what happens to a running server; `rerunDependencies` decides

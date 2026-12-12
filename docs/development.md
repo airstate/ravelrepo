@@ -1,16 +1,22 @@
 # Working on ravel
 
 ```sh
-cd tools/ravel
-gofmt -l cmd internal && go vet ./... && go test -race ./...   # on the macOS host
-docker compose run --rm --no-deps -e GOWORK=off mono \
-    sh -c 'cd tools/ravel && go vet ./... && go test -race ./...'   # in Linux
+gofmt -l cmd internal && go vet ./... && go test -race ./...   # on a macOS host
+docker run --rm -v "$PWD":/src -w /src golang:1.27-bookworm \
+    sh -c 'go vet ./... && go test -race ./...'                # in Linux
 ```
 
-Both must pass: the macOS host is raw macOS (FSEvents, no `Pdeathsig`), the
-container is Linux on a Docker Desktop bind mount. CI (`.github/workflows/ravel.yml`)
-adds raw Linux and a `golang` container, and checks `gofmt` and that `go.mod`
-and `go.sum` are tidy. ravel needs Go 1.26 or newer; the mono image ships 1.27.
+Both must pass: macOS is FSEvents with no `Pdeathsig`; the container is Linux,
+and on Docker Desktop it also covers a bind mount with synthesized inotify
+events. CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs raw
+Linux, raw macOS and a `golang` container, and checks `gofmt` and that `go.mod`
+and `go.sum` are tidy. ravel needs Go 1.26 or newer.
+
+To try a change on a real workspace, build it and call it by path:
+
+```sh
+go build -o /tmp/ravel ./cmd/ravel && (cd ~/your-workspace && /tmp/ravel run build)
+```
 
 ## Layout
 
@@ -52,20 +58,14 @@ and `go.sum` are tidy. ravel needs Go 1.26 or newer; the mono image ships 1.27.
 - A test that guards a rule must fail without it: break the rule once and watch
   the test go red before you commit.
 
-On the real repo, `scripts/repro-watch-leak.sh ravel` starts `rav watch dev
---filter=@acme/api...` in the mono container, edits core from the
-host twice, and prints a PASS or FAIL line per check.
+## Releases
 
-## The shim
-
-`bin/ravel.sh` is every `package.json` bin's target. It hashes the Go sources
-(not tests), `go.mod`, `go.sum`, `go env GOVERSION` and
-`uname -sm` with `cksum`, and runs `<cache>/bin/<key>/ravel`, building it first
-when it is missing (`-mod=readonly -trimpath -buildvcs=false`, `GOWORK=off`,
-cgo only on macOS). Concurrent first runs each build and rename into place; the
-copies are identical. It never builds from a pnpm lifecycle script, so Docker
-and CI installs need no Go. A call costs about 75 ms on the host and 20 ms in
-the container once built.
+A release is a `vX.Y.Z` tag on `main`. `go install
+github.com/airstate/ravelrepo/cmd/...@vX.Y.Z` builds it from the Go module
+proxy; there are no prebuilt binaries. Before tagging, move the entries under
+"Unreleased" in [CHANGELOG.md](../CHANGELOG.md) to the new version. A change
+to the hash inputs, the state layout or the cache format is called out there,
+because it makes the first run after an upgrade rebuild.
 
 ## Dependencies
 

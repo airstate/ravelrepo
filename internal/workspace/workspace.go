@@ -61,7 +61,7 @@ func FindRoot(start string) (string, error) {
 		parent := filepath.Dir(directory)
 		if parent == directory {
 			return "", diag.New(diag.CodeConfigNotFound, "no %s and %s above %s", ManifestFile, config.FileName, start).
-				WithSuggestion("run ravel inside a checkout of the repo")
+				WithSuggestion("run ravel inside a pnpm workspace whose root holds a ravel.json")
 		}
 		directory = parent
 	}

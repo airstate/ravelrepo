@@ -1,0 +1,12 @@
+{
+    "name": "ravelrepo",
+    "version": "0.0.0",
+    "description": "Placeholder for ravel, a task runner for pnpm workspaces. Install it with go install; see the repository.",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/airstate/ravelrepo.git"
+    },
+    "homepage": "https://github.com/airstate/ravelrepo#readme",
+    "files": ["README.md"]
+}

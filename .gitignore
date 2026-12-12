@@ -1,0 +1,7 @@
+# A local build of the binaries.
+/ravel
+/rav
+/dist/
+# Created when ravel's own tests or a local try-out run inside this checkout.
+.ravel/
+.ravel-cache/

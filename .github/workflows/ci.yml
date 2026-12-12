@@ -1,0 +1,62 @@
+# ravel on the three environments CI can give: raw Linux, raw macOS (FSEvents,
+# no Pdeathsig) and Linux inside a container.
+name: ci
+
+on:
+    push:
+        branches: [main]
+        tags: ['v*']
+    pull_request:
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+    contents: read
+
+jobs:
+    test:
+        name: Test (${{ matrix.name }})
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: linux
+                      runs-on: ubuntu-24.04
+                    - name: macos
+                      runs-on: macos-15
+                    - name: linux container
+                      runs-on: ubuntu-24.04
+                      container: golang:1.27-bookworm
+        runs-on: ${{ matrix.runs-on }}
+        container: ${{ matrix.container }}
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v4
+
+            # The container job brings its own Go.
+            - if: matrix.container == ''
+              uses: actions/setup-go@v5
+              with:
+                  go-version: '1.27'
+
+            - name: Format
+              run: |
+                  unformatted="$(gofmt -l cmd internal)"
+                  [ -z "$unformatted" ] || { echo "gofmt needed:"; echo "$unformatted"; exit 1; }
+
+            - name: Vet
+              run: go vet ./...
+
+            - name: go.mod and go.sum are tidy
+              run: go mod tidy && git -c safe.directory='*' diff --exit-code -- go.mod go.sum
+
+            - name: Test
+              run: go test -race -count=1 ./...
+
+            - name: Install and run
+              run: |
+                  CGO_ENABLED=$([ "$(uname -s)" = Darwin ] && echo 1 || echo 0) go install ./cmd/...
+                  "$(go env GOPATH)/bin/ravel" --version
+                  "$(go env GOPATH)/bin/rav" --version
