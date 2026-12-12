@@ -96,14 +96,14 @@ func executeIn(ctx context.Context, dir string, args []string, stdout, stderr io
 func newRoot(app *App) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "ravel",
-		Short: "Run, cache and watch this repo's tasks",
+		Short: "Run, cache and watch the tasks of a pnpm workspace",
 		Long: "ravel runs package.json scripts across the pnpm workspace in dependency order,\n" +
 			"skips tasks whose inputs are unchanged, shares built outputs between the main\n" +
 			"checkout and its worktrees, and supervises dev servers in watch mode.\n\n" +
 			"Every command prints human text or JSON: --output json, or RAVEL_OUTPUT=json.",
-		Example: "  rav run build --filter=@social-square/core...\n" +
-			"  rav watch dev --filter=@social-square/core...\n" +
-			"  rav why @social-square/core#build\n" +
+		Example: "  rav run build --filter=@acme/api...\n" +
+			"  rav watch dev --filter=@acme/api...\n" +
+			"  rav why @acme/api#build\n" +
 			"  RAVEL_OUTPUT=json rav ls",
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error { return app.setUp() },
 	}

@@ -1,20 +1,19 @@
 # Commands
 
-`rav` and `ravel` are one binary. Every command's `--help` shows examples from
-this repo.
+`rav` and `ravel` are one binary. Every command's `--help` shows examples.
 
-| Command                      | Does                                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------------- |
-| `run <task>...`              | runs tasks in dependency order, skipping what is up to date                            |
-| `watch <task>...`            | starts persistent tasks and reacts to changes ([watch.md](watch.md))                   |
-| `status`                     | the checkout's watch and each persistent task's state                                  |
-| `restart <pkg#task>`         | asks the watch to restart one persistent task; `core#dev` is accepted when unambiguous |
-| `why <pkg#task>`             | the last decision about a task and the fact that decided it                            |
-| `graph <task>...`            | each task with what it waits for                                                       |
-| `ls`                         | workspace packages: name and path                                                      |
-| `cache path\|prune\|clear`   | the shared cache ([cache.md](cache.md))                                                |
-| `clean`                      | stops task groups whose ravel died (macOS; Linux kills them itself)                    |
-| `completion bash\|zsh\|fish` | shell completion                                                                       |
+| Command                      | Does                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `run <task>...`              | runs tasks in dependency order, skipping what is up to date                           |
+| `watch <task>...`            | starts persistent tasks and reacts to changes ([watch.md](watch.md))                  |
+| `status`                     | the checkout's watch and each persistent task's state                                 |
+| `restart <pkg#task>`         | asks the watch to restart one persistent task; `api#dev` is accepted when unambiguous |
+| `why <pkg#task>`             | the last decision about a task and the fact that decided it                           |
+| `graph <task>...`            | each task with what it waits for                                                      |
+| `ls`                         | workspace packages: name and path                                                     |
+| `cache path\|prune\|clear`   | the shared cache ([cache.md](cache.md))                                               |
+| `clean`                      | stops task groups whose ravel died (macOS; Linux kills them itself)                   |
+| `completion bash\|zsh\|fish` | shell completion                                                                      |
 
 Flags of `run`: `--filter`/`-F` (repeatable, [filters.md](filters.md)),
 `--concurrency` (default 10; persistent tasks take no slot), `--continue` (keep
@@ -34,9 +33,9 @@ run with a table. Each run starts with a line that names the checkout and the
 cache:
 
 ```text
-ravel · checkout .claude/worktrees/foo · cache /app/.ravel-cache
-@social-square/core:build: ↺ restored · restored from the shared cache (built in main) · 1.2s
-@social-square/core:dev: ↻ restarted (61ms) ← @social-square/core#build:no-check: input src/auth.mts changed
+ravel · checkout worktrees/foo · cache /src/.ravel-cache
+@acme/api:build: ↺ restored · restored from the shared cache (built in main) · 1.2s
+@acme/api:dev: ↻ restarted (61ms) ← @acme/api#build:no-check: input src/auth.mts changed
 ```
 
 In JSON mode, stdout carries only JSON, and any other line goes to stderr.

@@ -1,7 +1,7 @@
 # Watch
 
 ```sh
-rav watch dev --filter=@social-square/core... --filter=@social-square/app
+rav watch dev --filter=@acme/api... --filter=@acme/web
 ```
 
 1. ravel builds the task graph for the filters, as `run` would.
@@ -12,10 +12,10 @@ rav watch dev --filter=@social-square/core... --filter=@social-square/app
 
 **Only the graph runs.** ravel watches the packages of the graph's nodes and
 re-runs and restarts only those nodes. A package that depends on a rebuilt one
-but is not in the graph never starts. Under turbo, `make dev core` started
-companion-server after every core edit and never stopped it, so the next start
-failed with `EADDRINUSE`; `scripts/repro-watch-leak.sh` checks that this cannot
-happen.
+but is not in the graph never starts. This is why ravel exists: `turbo watch dev --filter=api...` also started
+`admin#dev`, a dependent of `api` outside the filter, after every edit to
+`api`, and never stopped it, so the next start failed with `EADDRINUSE`. The
+end-to-end suite checks that this cannot happen.
 
 ## A cycle
 
@@ -57,8 +57,8 @@ ones keep running, so `next dev` keeps its state through a `package.json` edit.
 The watch serves a Unix socket at `/tmp/ravel-<uid>/<hash>.sock`, the hash of
 the checkout and the environment, so its length is fixed (macOS limits socket
 paths to 104 bytes) and it stays off the bind mount. `rav status` and
-`rav restart` talk to it, and must run where the watch runs. For the dev stack
-that is the container: `docker compose exec mono rav status`. One watch runs
+`rav restart` talk to it, and must run where the watch runs. When the watch runs in
+a container, run them there too (`docker compose exec dev rav status`). One watch runs
 per checkout and environment; a second one refuses to start.
 
 ## Processes
@@ -90,6 +90,6 @@ member runs. Shell background jobs ignore SIGINT, which is why SIGKILL follows.
   (`/var` is `/private/var`).
 - **Idle:** ravel blocks on the backend. No timer fires while nothing changes,
   and no file index lives in memory; file facts live in the memo on disk. The
-  heap a cycle used goes back to the OS after it. Measured on the dev stack
-  (`SERVICES=core,app`, 247 inotify watches): no CPU time in 60 idle seconds,
+  heap a cycle used goes back to the OS after it. Measured on a
+  two-server workspace (247 inotify watches): no CPU time in 60 idle seconds,
   17 MB resident, 21 MB after two edit cycles.

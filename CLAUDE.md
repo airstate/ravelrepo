@@ -1,6 +1,6 @@
 # ravel
 
-The repo's task runner. Users' docs: [README.md](README.md) and [docs/](docs/).
+A task runner for pnpm workspaces. Users' docs: [README.md](README.md) and [docs/](docs/).
 How to work on it: [docs/development.md](docs/development.md).
 
 ## What not to break
@@ -8,7 +8,7 @@ How to work on it: [docs/development.md](docs/development.md).
 - **Graph-only reruns.** A watch runs and restarts only nodes of the graph its
   filters selected. A dependent outside the graph never starts, even when its
   dependency rebuilds. This is the bug ravel exists to fix
-  (`scripts/repro-watch-leak.sh`).
+  (the e2e suite's graph-only cases).
 - **A group is stopped as a group.** Every task runs in its own process group.
   A stop is SIGINT to `-pgid`, SIGKILL after `stopGraceMs`, then a wait until
   no member runs. The leader is reaped first (a zombie leader stays in its
@@ -18,7 +18,7 @@ How to work on it: [docs/development.md](docs/development.md).
 - **Linux: every child is spawned from one locked OS thread** (`Pdeathsig`
   fires when the parent _thread_ exits).
 - **The marker clock.** "Started at" is the mtime of a file ravel writes, not
-  `time.Now()`: host edits through virtiofs and the container's clock can
+  `time.Now()`: host edits through a VM file share and the container's clock can
   disagree.
 - **Owner records before outputs.** A run or restore writes the output root's
   owner record first, so a crash leaves no valid stamp rather than a wrong one.
@@ -31,8 +31,8 @@ How to work on it: [docs/development.md](docs/development.md).
 
 ## Conventions
 
-- Go, following search-engine's conventions. `gofmt`, `go vet`, and
-  `go test -race ./...` pass on the macOS host and in the mono container.
+- `gofmt`, `go vet`, and `go test -race ./...` pass on a macOS host and in a
+  Linux container on a bind mount.
 - After changing dependencies, run `go mod tidy`; CI checks that `go.mod` and
   `go.sum` are tidy.
 - Every command prints human text or JSON; JSON mode writes only JSON to

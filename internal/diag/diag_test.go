@@ -54,7 +54,7 @@ func TestSuggestFindsLikelyTypos(t *testing.T) {
 
 	assert.Equal(t, "build", Suggest("biuld", tasks))
 	assert.Equal(t, "typecheck", Suggest("typechek", tasks))
-	assert.Equal(t, "@social-square/core", Suggest("@social-square/cor", []string{"@social-square/core", "@social-square/maz"}))
+	assert.Equal(t, "@acme/api", Suggest("@acme/ap", []string{"@acme/api", "@acme/worker"}))
 	assert.Empty(t, Suggest("deploy-everything", tasks))
 	assert.Empty(t, Suggest("x", nil))
 }

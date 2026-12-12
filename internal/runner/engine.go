@@ -139,8 +139,7 @@ func (engine *Engine) init() {
 	}
 }
 
-// DefaultConcurrency matches turbo's default; core's vitest settings are
-// tuned against it.
+// DefaultConcurrency matches turbo's default.
 const DefaultConcurrency = 10
 
 func (engine *Engine) record(result Result) {

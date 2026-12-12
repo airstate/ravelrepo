@@ -33,9 +33,9 @@ func newWatch(app *App) *cobra.Command {
 		Long: "watch builds every dependency of the selected persistent tasks once, starts them, and\n" +
 			"then reacts to file changes. Only tasks in the selected graph ever run or restart.\n" +
 			"Each task's rerunDependencies and restart keys decide what a change does.",
-		Example: "  rav watch dev --filter=@social-square/core...\n" +
-			"  rav watch dev --filter=@social-square/core... --filter=@social-square/app...\n" +
-			"  RAVEL_OUTPUT=json rav watch dev --filter=@social-square/core...   # NDJSON events",
+		Example: "  rav watch dev --filter=@acme/api...\n" +
+			"  rav watch dev --filter=@acme/api... --filter=@acme/web...\n" +
+			"  RAVEL_OUTPUT=json rav watch dev --filter=@acme/api...   # NDJSON events",
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, tasks []string) error {
 			return app.watch(cmd.Context(), tasks, flags, cmd.Flags().Changed("debounce"))

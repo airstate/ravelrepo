@@ -5,11 +5,12 @@ restores every package its branch did not change.
 
 **Where:** `RAVEL_CACHE_DIR`, else `cache.dir` (relative to the main checkout),
 else `<main checkout>/.ravel-cache`. On a host, ravel finds the main checkout
-with `git rev-parse --git-common-dir`. In the container git cannot open a
-worktree, so compose sets `RAVEL_CACHE_DIR=/app/.ravel-cache`. With neither,
+with `git rev-parse --git-common-dir`. In a container that mounts only a
+worktree, git cannot reach the main checkout; set `RAVEL_CACHE_DIR` to a
+shared path there. With neither,
 the cache is per checkout. `rav cache path` prints it. It is separate from
-`.ravel/`, so deleting one checkout's state never empties it. The shim keeps
-ravel's own binary under `bin/` in the same directory.
+`.ravel/`, so deleting one checkout's state never empties it. A version-pinning shim may keep ravel's own binary under `bin/` in the same
+directory ([pinning.md](pinning.md)).
 
 **What is shared:** tasks with `cache: true`. `cache: "local"` tasks (the Next
 builds, whose `.next` holds absolute paths and is large; the Go binaries, which

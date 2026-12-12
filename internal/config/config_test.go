@@ -27,8 +27,8 @@ func TestParseAcceptsCommentsAndTrailingCommas(t *testing.T) {
 		"tasks": {
 			"build": {"dependsOn": ["^build"], "outputs": ["dist/**"],},
 			/* a dev server */
-			"@social-square/core#dev": {"persistent": true, "restart": "swap", "stopGraceMs": 35000},
-			"@social-square/app#build": {"cache": "local"},
+			"@acme/api#dev": {"persistent": true, "restart": "swap", "stopGraceMs": 35000},
+			"@acme/web#build": {"cache": "local"},
 			"test": {"cache": false},
 		},
 		"watch": {"debounceMs": 50},
@@ -36,9 +36,9 @@ func TestParseAcceptsCommentsAndTrailingCommas(t *testing.T) {
 	require.Nil(t, failure)
 
 	assert.Equal(t, []string{"^build"}, config.Tasks["build"].DependsOn)
-	assert.Equal(t, RestartSwap, config.Tasks["@social-square/core#dev"].Restart)
-	assert.Equal(t, 35000, config.Tasks["@social-square/core#dev"].StopGrace())
-	assert.Equal(t, CacheLocal, config.Tasks["@social-square/app#build"].CacheModeOrDefault())
+	assert.Equal(t, RestartSwap, config.Tasks["@acme/api#dev"].Restart)
+	assert.Equal(t, 35000, config.Tasks["@acme/api#dev"].StopGrace())
+	assert.Equal(t, CacheLocal, config.Tasks["@acme/web#build"].CacheModeOrDefault())
 	assert.Equal(t, CacheOff, config.Tasks["test"].CacheModeOrDefault())
 	assert.Equal(t, CacheShared, config.Tasks["build"].CacheModeOrDefault())
 	assert.Equal(t, 50, config.Watch.DebounceMsOrDefault())
@@ -135,7 +135,7 @@ func TestAZeroCacheSizeIsRejectedNotDefaulted(t *testing.T) {
 }
 
 func TestOutputRootIsTheLiteralLeadingPath(t *testing.T) {
-	cases := map[string]string{"dist/**": "dist", "tmp/search-engine": "tmp/search-engine", "tmp/a/**": "tmp/a", ".next/**/*.js": ".next"}
+	cases := map[string]string{"dist/**": "dist", "tmp/server": "tmp/server", "tmp/a/**": "tmp/a", ".next/**/*.js": ".next"}
 	for glob, root := range cases {
 		got, err := OutputRoot(glob)
 		require.NoError(t, err, glob)

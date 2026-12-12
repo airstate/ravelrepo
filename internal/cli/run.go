@@ -34,8 +34,8 @@ func newRun(app *App) *cobra.Command {
 	command := &cobra.Command{
 		Use:   "run <task>...",
 		Short: "Run tasks in dependency order, skipping what is up to date",
-		Example: "  rav run build --filter=@social-square/core...\n" +
-			"  rav run test --filter=!@social-square/db-tests\n" +
+		Example: "  rav run build --filter=@acme/api...\n" +
+			"  rav run test --filter=!@acme/e2e\n" +
 			"  rav run typecheck --dry --json",
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, tasks []string) error {

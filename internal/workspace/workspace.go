@@ -22,7 +22,7 @@ const ManifestFile = "pnpm-workspace.yaml"
 
 // Package is one workspace package.
 type Package struct {
-	Name    string            // e.g. @social-square/core
+	Name    string            // e.g. @acme/api
 	Dir     string            // relative to the workspace root, slash-separated
 	Scripts map[string]string // package.json scripts
 	Deps    []string          // workspace packages it depends on, sorted

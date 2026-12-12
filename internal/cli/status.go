@@ -15,8 +15,8 @@ func newStatus(app *App) *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",
 		Short: "Show the watch running in this checkout and its persistent tasks",
-		Long: "status asks the checkout's watch over its control socket. In the container, run it\n" +
-			"there too: docker compose exec mono rav status.",
+		Long: "status asks the checkout's watch over its control socket. When the watch runs in a\n" +
+			"container, run status in that container too, e.g. docker compose exec dev rav status.",
 		Example: "  rav status\n  rav status --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -70,7 +70,7 @@ func newRestart(app *App) *cobra.Command {
 		Short: "Ask the running watch to restart one persistent task",
 		Long: "restart works on every persistent task, including restart: false ones (next dev),\n" +
 			"and on a task that exited on its own.",
-		Example: "  rav restart @social-square/app#dev",
+		Example: "  rav restart @acme/web#dev",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			root, err := workspace.FindRoot(app.Dir)
@@ -99,7 +99,7 @@ func newRestart(app *App) *cobra.Command {
 }
 
 // resolveTask accepts a full ID, or a short one that names exactly one
-// task (core#dev for @social-square/core#dev).
+// task (api#dev for @acme/api#dev).
 func resolveTask(name string, tasks []watch.ServerStatus) (string, error) {
 	ids := []string{}
 	matches := []string{}

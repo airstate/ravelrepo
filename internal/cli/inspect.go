@@ -17,8 +17,8 @@ func newWhy(app *App) *cobra.Command {
 	return &cobra.Command{
 		Use:   "why <pkg#task>",
 		Short: "Explain the last decision about a task: why it ran, skipped or restored",
-		Example: "  rav why @social-square/core#build\n" +
-			"  rav why @social-square/persistence#build:no-check --json",
+		Example: "  rav why @acme/api#build\n" +
+			"  rav why @acme/db#build:no-check --json",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			root, err := workspace.FindRoot(app.Dir)
@@ -58,8 +58,8 @@ func newGraph(app *App) *cobra.Command {
 	command := &cobra.Command{
 		Use:   "graph <task>...",
 		Short: "Print the task graph: each task with the tasks it waits for",
-		Example: "  rav graph dev --filter=@social-square/core...\n" +
-			"  rav graph build --filter=@social-square/app --json",
+		Example: "  rav graph dev --filter=@acme/api...\n" +
+			"  rav graph build --filter=@acme/web --json",
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, tasks []string) error {
 			ws, cfg, err := app.Workspace()

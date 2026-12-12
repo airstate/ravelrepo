@@ -6,7 +6,7 @@ import (
 	"github.com/invopop/jsonschema"
 )
 
-// SchemaFile is the committed JSON Schema, relative to tools/ravel.
+// SchemaFile is the committed JSON Schema, relative to the module root.
 const SchemaFile = "ravel.schema.json"
 
 // Schema generates the JSON Schema for ravel.json from the Go types, so
@@ -15,7 +15,7 @@ func Schema() ([]byte, error) {
 	reflector := jsonschema.Reflector{DoNotReference: true}
 	schema := reflector.Reflect(&Config{})
 	schema.Title = "ravel.json"
-	schema.Description = "Task configuration for ravel, this repo's task runner. See tools/ravel/docs/config.md."
+	schema.Description = "Task configuration for ravel, a task runner for pnpm workspaces. See https://github.com/airstate/ravelrepo/blob/main/docs/config.md."
 	encoded, err := json.MarshalIndent(schema, "", "  ")
 	if err != nil {
 		return nil, err

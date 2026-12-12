@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var updateSchema = flag.Bool("update-schema", false, "rewrite tools/ravel/ravel.schema.json from the Go types")
+var updateSchema = flag.Bool("update-schema", false, "rewrite ravel.schema.json from the Go types")
 
 // The committed schema must equal the one generated from the Go types.
 // Regenerate with: go test ./internal/config -run TestSchemaIsCurrent -update-schema

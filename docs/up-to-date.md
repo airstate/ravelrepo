@@ -100,7 +100,7 @@ record (`owners/<pkg>/<root>.json`: task and hash), written before a run or a
 restore. A stamp counts only while its owners match, so a `build` after a
 `build:no-check` runs, and a crash mid-run leaves no valid stamp rather than a
 wrong one. A writer locks its output roots exclusively; a task locks its
-dependencies' roots shared while it runs, so a `core#test` never reads a `dist`
+dependencies' roots shared while it runs, so an `api#test` never reads a `dist`
 being rewritten. Locks are taken in sorted order and released by the kernel
 when their holder dies.
 

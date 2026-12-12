@@ -79,7 +79,7 @@ func (box *sandbox) write(t *testing.T, root string) {
 		{Name: "@x/lib", Dir: "packages/lib", Scripts: map[string]string{"build": build(box.marks, "lib")}, Files: files("lib\n")},
 		{Name: "@x/api", Dir: "apps/api", Deps: []string{"@x/lib"}, Scripts: map[string]string{"build": build(box.marks, "api"), "dev": server(box.marks, "api")}, Files: files("api\n")},
 		// Depends on api but is never selected: it must never start.
-		{Name: "@x/companion", Dir: "apps/companion", Deps: []string{"@x/api"}, Scripts: map[string]string{"build": build(box.marks, "companion"), "dev": server(box.marks, "companion")}, Files: files("c\n")},
+		{Name: "@x/console", Dir: "apps/console", Deps: []string{"@x/api"}, Scripts: map[string]string{"build": build(box.marks, "console"), "dev": server(box.marks, "console")}, Files: files("c\n")},
 		{Name: "@x/nodewatch", Dir: "apps/nodewatch", Deps: []string{"@x/lib"}, Scripts: map[string]string{"build": build(box.marks, "nodewatch"), "dev": server(box.marks, "nodewatch")}, Files: files("n\n")},
 		{Name: "@x/web", Dir: "apps/web", Deps: []string{"@x/lib"}, Scripts: map[string]string{"dev": server(box.marks, "web")}, Files: files("w\n")},
 		{Name: "@x/srcserver", Dir: "apps/srcserver", Scripts: map[string]string{"dev": server(box.marks, "srcserver")}, Files: files("s\n")},
@@ -198,8 +198,8 @@ func TestWatchFollowsEachTasksConfiguration(t *testing.T) {
 	eventually(t, func() bool { return box.cyclesDone(t) >= 2 }, "both cycles finished")
 	require.Equal(t, 1, box.count("starts-nodewatch"), "row 2: restart: false")
 	require.Equal(t, 1, box.count("starts-web"), "row 3: never rebuilt for, never restarted")
-	require.Zero(t, box.count("starts-companion"), "a dependent outside the graph never starts")
-	require.Zero(t, box.count("builds-companion"))
+	require.Zero(t, box.count("starts-console"), "a dependent outside the graph never starts")
+	require.Zero(t, box.count("builds-console"))
 }
 
 func TestSIGTERMStopsEveryGroupAndExits143(t *testing.T) {

@@ -112,7 +112,7 @@ func validateOutputs(config *Config, name string, outputs []string) error {
 }
 
 // OutputRoot returns the literal leading path of an output glob (dist for
-// dist/**, tmp/search-engine for itself), the unit that ravel locks and
+// dist/**, tmp/server for itself), the unit that ravel locks and
 // tracks ownership of.
 func OutputRoot(pattern string) (string, error) {
 	switch {

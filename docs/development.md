@@ -53,7 +53,7 @@ and `go.sum` are tidy. ravel needs Go 1.26 or newer; the mono image ships 1.27.
   the test go red before you commit.
 
 On the real repo, `scripts/repro-watch-leak.sh ravel` starts `rav watch dev
---filter=@social-square/core...` in the mono container, edits core from the
+--filter=@acme/api...` in the mono container, edits core from the
 host twice, and prints a PASS or FAIL line per check.
 
 ## The shim

@@ -30,14 +30,14 @@ or `RAVEL_OUTPUT=json`. In JSON mode, stdout carries only JSON: one document
 per command, or NDJSON events for `run` and `watch`.
 
 ```sh
-rav run build --filter=@social-square/core...      # core and everything it imports
-rav run test --filter=!@social-square/db-tests     # every package but one
+rav run build --filter=@acme/api...      # core and everything it imports
+rav run test --filter=!@acme/e2e     # every package but one
 rav run typecheck --dry                            # the plan, without running it
-rav watch dev --filter=@social-square/core... --filter=@social-square/app...
+rav watch dev --filter=@acme/api... --filter=@acme/web...
 rav status                                         # the watch and its servers
-rav restart @social-square/app#dev                 # restart one server (even next dev)
-rav why @social-square/core#build                  # why it ran, skipped or was restored
-rav graph dev --filter=@social-square/core         # what each task waits for
+rav restart @acme/web#dev                 # restart one server (even next dev)
+rav why @acme/api#build                  # why it ran, skipped or was restored
+rav graph dev --filter=@acme/api         # what each task waits for
 rav ls --json                                      # packages: name and path
 rav cache path | prune | clear                     # the shared output cache
 rav clean                                          # stop tasks a dead ravel left behind
@@ -64,7 +64,7 @@ environment error, 130 SIGINT, 143 SIGTERM.
         "test": {"dependsOn": ["build"], "cache": false},
         "dev": {"persistent": true, "dependsOn": ["build"], "restart": "swap"},
         // next dev reloads itself: never rebuild its dependencies, never restart it.
-        "@social-square/app#dev": {
+        "@acme/web#dev": {
             "persistent": true,
             "rerunDependencies": false,
         },

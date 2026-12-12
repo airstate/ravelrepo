@@ -17,7 +17,7 @@ func newLs(app *App) *cobra.Command {
 		Use:   "ls",
 		Short: "List workspace packages",
 		Example: "  rav ls\n" +
-			"  rav ls --filter=...@social-square/persistence   # persistence and its dependents\n" +
+			"  rav ls --filter=...@acme/db   # persistence and its dependents\n" +
 			"  rav ls --json",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

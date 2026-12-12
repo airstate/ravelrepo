@@ -1,4 +1,5 @@
-// Command ravel is this repo's task runner. See tools/ravel/README.md.
+// Command ravel runs, caches and watches the scripts of a pnpm workspace.
+// See https://github.com/airstate/ravelrepo.
 package main
 
 import (

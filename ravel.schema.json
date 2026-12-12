@@ -133,5 +133,5 @@
     "tasks"
   ],
   "title": "ravel.json",
-  "description": "Task configuration for ravel, this repo's task runner. See tools/ravel/docs/config.md."
+  "description": "Task configuration for ravel, a task runner for pnpm workspaces. See https://github.com/airstate/ravelrepo/blob/main/docs/config.md."
 }

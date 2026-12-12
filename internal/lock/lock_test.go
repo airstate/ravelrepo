@@ -81,5 +81,5 @@ func TestAtomicJSONRoundTrip(t *testing.T) {
 }
 
 func TestSafeName(t *testing.T) {
-	assert.Equal(t, "@social-square__core--build_no-check", SafeName("@social-square/core#build:no-check"))
+	assert.Equal(t, "@acme__api--build_no-check", SafeName("@acme/api#build:no-check"))
 }

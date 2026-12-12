@@ -11,16 +11,16 @@ import (
 	"github.com/airstate/ravelrepo/internal/workspace"
 )
 
-// persistence <- core <- {app, companion-server}; contracts <- companion-server
+// persistence <- core <- {app, console}; contracts <- console
 func sample(t *testing.T) *workspace.Workspace {
 	root := fixture.Write(t, fixture.Workspace{
-		Globs: []string{"apps/*", "packages/*", "quick/apps/*"},
+		Globs: []string{"apps/*", "packages/*", "tools/apps/*"},
 		Packages: []fixture.Package{
 			{Name: "@x/persistence", Dir: "packages/persistence"},
 			{Name: "@x/contracts", Dir: "packages/contracts"},
 			{Name: "@x/core", Dir: "apps/core", Deps: []string{"@x/persistence"}},
 			{Name: "@x/app", Dir: "apps/app", DevDeps: []string{"@x/core"}},
-			{Name: "@x/companion-server", Dir: "quick/apps/companion-server", Deps: []string{"@x/core", "@x/contracts"}},
+			{Name: "@x/console", Dir: "tools/apps/console", Deps: []string{"@x/core", "@x/contracts"}},
 		},
 	})
 	ws, err := workspace.Load(root)
@@ -29,7 +29,7 @@ func sample(t *testing.T) *workspace.Workspace {
 }
 
 func TestSelect(t *testing.T) {
-	everything := []string{"@x/app", "@x/companion-server", "@x/contracts", "@x/core", "@x/persistence"}
+	everything := []string{"@x/app", "@x/console", "@x/contracts", "@x/core", "@x/persistence"}
 	cases := []struct {
 		name     string
 		filters  []string
@@ -38,15 +38,15 @@ func TestSelect(t *testing.T) {
 		{"no filter selects everything", nil, everything},
 		{"exact name", []string{"@x/core"}, []string{"@x/core"}},
 		{"with dependencies", []string{"@x/core..."}, []string{"@x/core", "@x/persistence"}},
-		{"with dependents", []string{"...@x/core"}, []string{"@x/app", "@x/companion-server", "@x/core"}},
-		{"both directions", []string{"...@x/core..."}, []string{"@x/app", "@x/companion-server", "@x/core", "@x/persistence"}},
+		{"with dependents", []string{"...@x/core"}, []string{"@x/app", "@x/console", "@x/core"}},
+		{"both directions", []string{"...@x/core..."}, []string{"@x/app", "@x/console", "@x/core", "@x/persistence"}},
 		{"union of positives", []string{"@x/app", "@x/contracts"}, []string{"@x/app", "@x/contracts"}},
-		{"path glob", []string{"./quick/apps/*"}, []string{"@x/companion-server"}},
-		{"name glob", []string{"@x/co*"}, []string{"@x/companion-server", "@x/contracts", "@x/core"}},
-		{"exclusions only start from everything", []string{"!@x/app", "!@x/persistence"}, []string{"@x/companion-server", "@x/contracts", "@x/core"}},
-		{"exclusion after a positive", []string{"...@x/core", "!@x/app"}, []string{"@x/companion-server", "@x/core"}},
-		{"exclusion with dependencies", []string{"!@x/core..."}, []string{"@x/app", "@x/companion-server", "@x/contracts"}},
-		{"exclusion order does not matter", []string{"!@x/app", "...@x/core"}, []string{"@x/companion-server", "@x/core"}},
+		{"path glob", []string{"./tools/apps/*"}, []string{"@x/console"}},
+		{"name glob", []string{"@x/co*"}, []string{"@x/console", "@x/contracts", "@x/core"}},
+		{"exclusions only start from everything", []string{"!@x/app", "!@x/persistence"}, []string{"@x/console", "@x/contracts", "@x/core"}},
+		{"exclusion after a positive", []string{"...@x/core", "!@x/app"}, []string{"@x/console", "@x/core"}},
+		{"exclusion with dependencies", []string{"!@x/core..."}, []string{"@x/app", "@x/console", "@x/contracts"}},
+		{"exclusion order does not matter", []string{"!@x/app", "...@x/core"}, []string{"@x/console", "@x/core"}},
 		{"path glob matching nothing is fine", []string{"!./scratch/*"}, everything},
 	}
 	for _, testCase := range cases {
