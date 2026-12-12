@@ -33,7 +33,7 @@ jobs:
         container: ${{ matrix.container }}
         timeout-minutes: 20
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
             # In a container the checkout belongs to another user, and git
             # refuses it; go build stamps VCS info through git.
@@ -42,7 +42,7 @@ jobs:
 
             # The container job brings its own Go.
             - if: matrix.container == ''
-              uses: actions/setup-go@v5
+              uses: actions/setup-go@v7
               with:
                   go-version: '1.27'
 

@@ -63,7 +63,7 @@ Install Go before the first `rav` call, and cache Go's module and build caches
 with the shim as the key, so a version change rebuilds once:
 
 ```yaml
-- uses: actions/setup-go@v5
+- uses: actions/setup-go@v7
   with:
       go-version: '1.27'
       cache-dependency-path: tools/ravel.sh

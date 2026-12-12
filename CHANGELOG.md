@@ -5,6 +5,12 @@ before 1.0, a minor version may break configuration or state.
 
 ## Unreleased
 
+## v0.1.2 — 2026-12-12
+
+- The first release published from CI, with npm provenance through trusted
+  publishing. The binaries do not change from v0.1.1.
+- CI actions run on Node 24 (`checkout`, `setup-go`, `setup-node` v7).
+
 ## v0.1.1 — 2026-12-12
 
 - npm: `ravelrepo` with prebuilt binaries for macOS and Linux (x64, arm64) in
