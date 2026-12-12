@@ -9,13 +9,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/social-square/ravel/internal/cache"
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/diag"
-	"github.com/social-square/ravel/internal/runner"
-	"github.com/social-square/ravel/internal/state"
-	"github.com/social-square/ravel/internal/watch"
-	"github.com/social-square/ravel/internal/watch/backend"
+	"github.com/airstate/ravelrepo/internal/cache"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/diag"
+	"github.com/airstate/ravelrepo/internal/runner"
+	"github.com/airstate/ravelrepo/internal/state"
+	"github.com/airstate/ravelrepo/internal/watch"
+	"github.com/airstate/ravelrepo/internal/watch/backend"
 )
 
 type watchFlags struct {

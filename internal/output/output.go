@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/social-square/ravel/internal/diag"
+	"github.com/airstate/ravelrepo/internal/diag"
 )
 
 // Mode selects human text or machine-readable JSON.

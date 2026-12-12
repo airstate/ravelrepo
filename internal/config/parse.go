@@ -11,7 +11,7 @@ import (
 
 	"github.com/tailscale/hujson"
 
-	"github.com/social-square/ravel/internal/diag"
+	"github.com/airstate/ravelrepo/internal/diag"
 )
 
 // Load reads and validates the config file at path.

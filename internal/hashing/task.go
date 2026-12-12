@@ -12,7 +12,7 @@ import (
 	"github.com/bmatcuk/doublestar/v4"
 	"gopkg.in/yaml.v3"
 
-	"github.com/social-square/ravel/internal/config"
+	"github.com/airstate/ravelrepo/internal/config"
 )
 
 // FormatVersion is part of every cache key: changing what goes into a task

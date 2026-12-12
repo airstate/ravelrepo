@@ -14,8 +14,8 @@ import (
 
 	"github.com/shirou/gopsutil/v4/process"
 
-	"github.com/social-square/ravel/internal/lock"
-	"github.com/social-square/ravel/internal/supervisor"
+	"github.com/airstate/ravelrepo/internal/lock"
+	"github.com/airstate/ravelrepo/internal/supervisor"
 )
 
 // Record is one task group and the ravel that owns it. Start times tell a

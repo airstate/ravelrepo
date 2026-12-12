@@ -9,9 +9,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/fixture"
-	"github.com/social-square/ravel/internal/watch/backend"
-	"github.com/social-square/ravel/internal/workspace"
+	"github.com/airstate/ravelrepo/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/watch/backend"
+	"github.com/airstate/ravelrepo/internal/workspace"
 )
 
 // hookBackend runs a hook before each Add, to put a file-system change in

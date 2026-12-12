@@ -9,14 +9,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/filter"
-	"github.com/social-square/ravel/internal/fixture"
-	"github.com/social-square/ravel/internal/graph"
-	"github.com/social-square/ravel/internal/hashing"
-	"github.com/social-square/ravel/internal/inputs"
-	"github.com/social-square/ravel/internal/state"
-	"github.com/social-square/ravel/internal/workspace"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/filter"
+	"github.com/airstate/ravelrepo/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/graph"
+	"github.com/airstate/ravelrepo/internal/hashing"
+	"github.com/airstate/ravelrepo/internal/inputs"
+	"github.com/airstate/ravelrepo/internal/state"
+	"github.com/airstate/ravelrepo/internal/workspace"
 )
 
 // runWith is box.run with the engine fields a watch cycle sets.

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/diag"
+	"github.com/airstate/ravelrepo/internal/diag"
 )
 
 func newTestPrinter(mode Mode, color bool) (*Printer, *bytes.Buffer, *bytes.Buffer) {

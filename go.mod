@@ -1,4 +1,4 @@
-module github.com/social-square/ravel
+module github.com/airstate/ravelrepo
 
 go 1.26.0
 

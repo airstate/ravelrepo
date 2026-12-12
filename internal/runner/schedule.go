@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/social-square/ravel/internal/graph"
+	"github.com/airstate/ravelrepo/internal/graph"
 )
 
 // schedule runs every node once its dependencies are done. Non-persistent

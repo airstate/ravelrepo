@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/renameio/v2"
 
-	"github.com/social-square/ravel/internal/inputs"
+	"github.com/airstate/ravelrepo/internal/inputs"
 )
 
 // memoVersion changes whenever the memo's encoding or meaning changes; an

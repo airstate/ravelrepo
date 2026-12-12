@@ -7,20 +7,32 @@ import (
 	"errors"
 	"io"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	"charm.land/fang/v2"
 	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/diag"
-	"github.com/social-square/ravel/internal/output"
-	"github.com/social-square/ravel/internal/workspace"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/diag"
+	"github.com/airstate/ravelrepo/internal/output"
+	"github.com/airstate/ravelrepo/internal/workspace"
 )
 
-// Version is set at build time by the shim (-ldflags -X).
-var Version = "dev"
+// Version may be set at link time (-ldflags -X); otherwise it comes from the
+// module version that `go install …@vX.Y.Z` records.
+var Version = ""
+
+func version() string {
+	if Version != "" {
+		return Version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return "dev"
+}
 
 // App is the state every command shares.
 type App struct {
@@ -67,7 +79,7 @@ func executeIn(ctx context.Context, dir string, args []string, stdout, stderr io
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	err := fang.Execute(ctx, root,
-		fang.WithVersion(Version),
+		fang.WithVersion(version()),
 		fang.WithoutManpage(),
 		fang.WithErrorHandler(func(_ io.Writer, _ fang.Styles, err error) { app.report(err) }),
 	)

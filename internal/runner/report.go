@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/social-square/ravel/internal/output"
-	"github.com/social-square/ravel/internal/supervisor"
+	"github.com/airstate/ravelrepo/internal/output"
+	"github.com/airstate/ravelrepo/internal/supervisor"
 )
 
 // PrinterReporter reports through an output.Printer: prefixed lines for

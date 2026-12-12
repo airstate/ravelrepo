@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/social-square/ravel/internal/inputs"
+	"github.com/airstate/ravelrepo/internal/inputs"
 )
 
 // HashLimit is how many files are read at once.

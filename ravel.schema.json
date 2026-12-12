@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/social-square/ravel/internal/config/config",
+  "$id": "https://github.com/airstate/ravelrepo/internal/config/config",
   "properties": {
     "$schema": {
       "type": "string",

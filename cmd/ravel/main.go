@@ -5,7 +5,7 @@ import (
 	"context"
 	"os"
 
-	"github.com/social-square/ravel/internal/cli"
+	"github.com/airstate/ravelrepo/internal/cli"
 )
 
 func main() {

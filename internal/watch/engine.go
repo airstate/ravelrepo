@@ -9,16 +9,16 @@ import (
 
 	"github.com/jonboulle/clockwork"
 
-	"github.com/social-square/ravel/internal/cache"
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/diag"
-	"github.com/social-square/ravel/internal/graph"
-	"github.com/social-square/ravel/internal/lock"
-	"github.com/social-square/ravel/internal/output"
-	"github.com/social-square/ravel/internal/runner"
-	"github.com/social-square/ravel/internal/state"
-	"github.com/social-square/ravel/internal/watch/backend"
-	"github.com/social-square/ravel/internal/workspace"
+	"github.com/airstate/ravelrepo/internal/cache"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/diag"
+	"github.com/airstate/ravelrepo/internal/graph"
+	"github.com/airstate/ravelrepo/internal/lock"
+	"github.com/airstate/ravelrepo/internal/output"
+	"github.com/airstate/ravelrepo/internal/runner"
+	"github.com/airstate/ravelrepo/internal/state"
+	"github.com/airstate/ravelrepo/internal/watch/backend"
+	"github.com/airstate/ravelrepo/internal/workspace"
 )
 
 // Engine is one rav watch.

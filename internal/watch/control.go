@@ -14,8 +14,8 @@ import (
 
 	"github.com/zeebo/xxh3"
 
-	"github.com/social-square/ravel/internal/diag"
-	"github.com/social-square/ravel/internal/state"
+	"github.com/airstate/ravelrepo/internal/diag"
+	"github.com/airstate/ravelrepo/internal/state"
 )
 
 // SocketPath is the control socket of the watch for a checkout. It lives

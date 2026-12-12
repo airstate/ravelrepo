@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/fixture"
 )
 
 func TestBuildsInOrderThenSkips(t *testing.T) {

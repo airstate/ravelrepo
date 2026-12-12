@@ -14,8 +14,8 @@ import (
 
 	"github.com/zeebo/xxh3"
 
-	"github.com/social-square/ravel/internal/hashing"
-	"github.com/social-square/ravel/internal/lock"
+	"github.com/airstate/ravelrepo/internal/hashing"
+	"github.com/airstate/ravelrepo/internal/lock"
 )
 
 // ErrCorrupt means an entry failed its integrity check and was deleted.

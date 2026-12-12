@@ -6,9 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/diag"
-	"github.com/social-square/ravel/internal/fixture"
-	"github.com/social-square/ravel/internal/workspace"
+	"github.com/airstate/ravelrepo/internal/diag"
+	"github.com/airstate/ravelrepo/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/workspace"
 )
 
 // persistence <- core <- {app, companion-server}; contracts <- companion-server

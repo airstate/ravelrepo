@@ -12,11 +12,11 @@ import (
 
 	"github.com/bmatcuk/doublestar/v4"
 
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/graph"
-	"github.com/social-square/ravel/internal/inputs"
-	"github.com/social-square/ravel/internal/watch/backend"
-	"github.com/social-square/ravel/internal/workspace"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/graph"
+	"github.com/airstate/ravelrepo/internal/inputs"
+	"github.com/airstate/ravelrepo/internal/watch/backend"
+	"github.com/airstate/ravelrepo/internal/workspace"
 )
 
 // configFiles at the workspace root reload the task graph when they change.

@@ -5,11 +5,11 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/graph"
-	"github.com/social-square/ravel/internal/groups"
-	"github.com/social-square/ravel/internal/runner"
-	"github.com/social-square/ravel/internal/supervisor"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/graph"
+	"github.com/airstate/ravelrepo/internal/groups"
+	"github.com/airstate/ravelrepo/internal/runner"
+	"github.com/airstate/ravelrepo/internal/supervisor"
 )
 
 // server is one persistent task. Only the engine's loop touches it, so a

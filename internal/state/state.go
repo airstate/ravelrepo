@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/social-square/ravel/internal/lock"
+	"github.com/airstate/ravelrepo/internal/lock"
 )
 
 // DirName is the state directory at the checkout root.

@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/fixture"
-	"github.com/social-square/ravel/internal/inputs"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/inputs"
 )
 
 func selection(t *testing.T, root string) []inputs.File {

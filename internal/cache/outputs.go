@@ -10,7 +10,7 @@ import (
 
 	"github.com/bmatcuk/doublestar/v4"
 
-	"github.com/social-square/ravel/internal/config"
+	"github.com/airstate/ravelrepo/internal/config"
 )
 
 // MatchOutputs lists the package-relative files (and symlinks) that a task's

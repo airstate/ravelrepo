@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/fixture"
-	"github.com/social-square/ravel/internal/graph"
-	"github.com/social-square/ravel/internal/hashing"
-	"github.com/social-square/ravel/internal/inputs"
-	"github.com/social-square/ravel/internal/workspace"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/graph"
+	"github.com/airstate/ravelrepo/internal/hashing"
+	"github.com/airstate/ravelrepo/internal/inputs"
+	"github.com/airstate/ravelrepo/internal/workspace"
 )
 
 // An input stamped in the marker's own tick may or may not have changed

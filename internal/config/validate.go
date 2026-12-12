@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/social-square/ravel/internal/diag"
+	"github.com/airstate/ravelrepo/internal/diag"
 )
 
 // globMeta are the characters that make a path segment a pattern.

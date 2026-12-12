@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/social-square/ravel/internal/lock"
+	"github.com/airstate/ravelrepo/internal/lock"
 )
 
 // Usage is the cache's size and entry count.

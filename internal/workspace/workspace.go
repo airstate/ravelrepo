@@ -13,8 +13,8 @@ import (
 	"github.com/bmatcuk/doublestar/v4"
 	"gopkg.in/yaml.v3"
 
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/diag"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/diag"
 )
 
 // ManifestFile is pnpm's workspace manifest.

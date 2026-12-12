@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/social-square/ravel/internal/graph"
+	"github.com/airstate/ravelrepo/internal/graph"
 )
 
 // startPersistent starts a long-running task once its dependencies are

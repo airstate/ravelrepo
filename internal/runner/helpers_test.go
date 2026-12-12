@@ -10,14 +10,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/cache"
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/filter"
-	"github.com/social-square/ravel/internal/fixture"
-	"github.com/social-square/ravel/internal/graph"
-	"github.com/social-square/ravel/internal/state"
-	"github.com/social-square/ravel/internal/supervisor"
-	"github.com/social-square/ravel/internal/workspace"
+	"github.com/airstate/ravelrepo/internal/cache"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/filter"
+	"github.com/airstate/ravelrepo/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/graph"
+	"github.com/airstate/ravelrepo/internal/state"
+	"github.com/airstate/ravelrepo/internal/supervisor"
+	"github.com/airstate/ravelrepo/internal/workspace"
 )
 
 // recorder is a Reporter that keeps everything.

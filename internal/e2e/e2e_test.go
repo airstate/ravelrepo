@@ -17,7 +17,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/fixture"
 )
 
 var binary string

@@ -13,10 +13,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/fixture"
-	"github.com/social-square/ravel/internal/output"
-	"github.com/social-square/ravel/internal/state"
-	"github.com/social-square/ravel/internal/watch/backend"
+	"github.com/airstate/ravelrepo/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/output"
+	"github.com/airstate/ravelrepo/internal/state"
+	"github.com/airstate/ravelrepo/internal/watch/backend"
 )
 
 // The sandbox: lib <- app, and other (which also depends on lib) is never

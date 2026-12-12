@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/social-square/ravel/internal/inputs"
+	"github.com/airstate/ravelrepo/internal/inputs"
 )
 
 // A coarse file system clock gives an edit in the stamp's own tick the

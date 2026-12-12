@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/diag"
+	"github.com/airstate/ravelrepo/internal/diag"
 )
 
 func parseAndValidate(t *testing.T, text string) (*Config, *diag.Error) {

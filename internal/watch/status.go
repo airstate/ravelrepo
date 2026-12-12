@@ -7,8 +7,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/social-square/ravel/internal/state"
-	"github.com/social-square/ravel/internal/watch/backend"
+	"github.com/airstate/ravelrepo/internal/state"
+	"github.com/airstate/ravelrepo/internal/watch/backend"
 )
 
 // Status is the live state of one watch, served on its control socket.

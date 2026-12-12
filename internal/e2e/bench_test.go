@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/social-square/ravel/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/fixture"
 )
 
 // A package of 10,000 files in 100 directories, about the size of this

@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/social-square/ravel/internal/graph"
+	"github.com/airstate/ravelrepo/internal/graph"
 )
 
 // definition is what makes two versions of a task the same task.

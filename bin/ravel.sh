@@ -52,7 +52,7 @@ if [ ! -x "$binary" ]; then
 	cgo=0
 	[ "$(uname -s)" = Darwin ] && cgo=1 # FSEvents is a C API
 	if ! (cd "$source_dir" && GOWORK=off GOFLAGS= CGO_ENABLED=$cgo go build -mod=readonly -buildvcs=false -trimpath \
-		-ldflags "-s -w -X github.com/social-square/ravel/internal/cli.Version=$key" -o "$temporary" ./cmd/ravel); then
+		-ldflags "-s -w -X github.com/airstate/ravelrepo/internal/cli.Version=$key" -o "$temporary" ./cmd/ravel); then
 		rm -f "$temporary"
 		echo "ravel: the build failed; see the go output above" >&2
 		exit 3

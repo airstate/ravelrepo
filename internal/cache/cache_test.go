@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/social-square/ravel/internal/fixture"
-	"github.com/social-square/ravel/internal/hashing"
-	"github.com/social-square/ravel/internal/lock"
+	"github.com/airstate/ravelrepo/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/hashing"
+	"github.com/airstate/ravelrepo/internal/lock"
 )
 
 var distGlobs = []string{"dist/**", "!dist/cache/**"}

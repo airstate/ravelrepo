@@ -6,14 +6,14 @@ import (
 	"io/fs"
 	"time"
 
-	"github.com/social-square/ravel/internal/cache"
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/freshness"
-	"github.com/social-square/ravel/internal/graph"
-	"github.com/social-square/ravel/internal/hashing"
-	"github.com/social-square/ravel/internal/inputs"
-	"github.com/social-square/ravel/internal/lock"
-	"github.com/social-square/ravel/internal/state"
+	"github.com/airstate/ravelrepo/internal/cache"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/freshness"
+	"github.com/airstate/ravelrepo/internal/graph"
+	"github.com/airstate/ravelrepo/internal/hashing"
+	"github.com/airstate/ravelrepo/internal/inputs"
+	"github.com/airstate/ravelrepo/internal/lock"
+	"github.com/airstate/ravelrepo/internal/state"
 )
 
 // runTask decides and acts for one non-persistent node.

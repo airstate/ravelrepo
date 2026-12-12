@@ -11,11 +11,11 @@ import (
 
 	"github.com/jonboulle/clockwork"
 
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/fixture"
-	"github.com/social-square/ravel/internal/output"
-	"github.com/social-square/ravel/internal/state"
-	"github.com/social-square/ravel/internal/watch/backend"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/fixture"
+	"github.com/airstate/ravelrepo/internal/output"
+	"github.com/airstate/ravelrepo/internal/state"
+	"github.com/airstate/ravelrepo/internal/watch/backend"
 )
 
 type lockedBuffer struct {

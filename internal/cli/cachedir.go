@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/social-square/ravel/internal/output"
+	"github.com/airstate/ravelrepo/internal/output"
 )
 
 var (

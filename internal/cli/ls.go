@@ -3,7 +3,7 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/social-square/ravel/internal/filter"
+	"github.com/airstate/ravelrepo/internal/filter"
 )
 
 type lsPackage struct {

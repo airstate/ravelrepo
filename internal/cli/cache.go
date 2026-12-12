@@ -5,8 +5,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/social-square/ravel/internal/cache"
-	"github.com/social-square/ravel/internal/config"
+	"github.com/airstate/ravelrepo/internal/cache"
+	"github.com/airstate/ravelrepo/internal/config"
 )
 
 func newCache(app *App) *cobra.Command {

@@ -10,9 +10,9 @@ import (
 
 	dag "github.com/dominikbraun/graph"
 
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/diag"
-	"github.com/social-square/ravel/internal/workspace"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/diag"
+	"github.com/airstate/ravelrepo/internal/workspace"
 )
 
 // Node is one task in one package.

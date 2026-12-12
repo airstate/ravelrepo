@@ -10,12 +10,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/social-square/ravel/internal/cache"
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/graph"
-	"github.com/social-square/ravel/internal/groups"
-	"github.com/social-square/ravel/internal/lock"
-	"github.com/social-square/ravel/internal/supervisor"
+	"github.com/airstate/ravelrepo/internal/cache"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/graph"
+	"github.com/airstate/ravelrepo/internal/groups"
+	"github.com/airstate/ravelrepo/internal/lock"
+	"github.com/airstate/ravelrepo/internal/supervisor"
 )
 
 // taskLog collects a task's output for its log file and the cache entry.

@@ -4,11 +4,11 @@ import (
 	"context"
 	"slices"
 
-	"github.com/social-square/ravel/internal/config"
-	"github.com/social-square/ravel/internal/filter"
-	"github.com/social-square/ravel/internal/graph"
-	"github.com/social-square/ravel/internal/runner"
-	"github.com/social-square/ravel/internal/workspace"
+	"github.com/airstate/ravelrepo/internal/config"
+	"github.com/airstate/ravelrepo/internal/filter"
+	"github.com/airstate/ravelrepo/internal/graph"
+	"github.com/airstate/ravelrepo/internal/runner"
+	"github.com/airstate/ravelrepo/internal/workspace"
 )
 
 // load reads the workspace, config and task graph.
