@@ -5,6 +5,12 @@ before 1.0, a minor version may break configuration or state.
 
 ## Unreleased
 
+## v0.1.1 — 2026-12-12
+
+- npm: `ravelrepo` with prebuilt binaries for macOS and Linux (x64, arm64) in
+  `@ravelrepo/<os>-<arch>`. No Go and no install script needed.
+- GitHub releases carry the binaries as `.tar.gz` with SHA-256 sums.
+
 ## v0.1.0 — 2026-12-12
 
 The first public release.

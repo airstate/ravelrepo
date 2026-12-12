@@ -32,21 +32,33 @@ rav why @acme/api#build                    # why it ran, skipped or came from th
 
 ## Install
 
-ravel is a Go program. It needs Go 1.26 or newer to build.
+From npm, pinned in your workspace (no Go needed):
+
+```sh
+pnpm add -D -w ravelrepo
+pnpm rav --version
+```
+
+The `ravelrepo` package installs one prebuilt binary for your platform (macOS
+or Linux, x64 or arm64) through an optional dependency,
+`@ravelrepo/<os>-<arch>`, and runs no install script. Keep optional
+dependencies on (no `--no-optional`).
+
+With Go 1.26 or newer, from source:
 
 ```sh
 go install github.com/airstate/ravelrepo/cmd/...@latest
 ```
 
 This installs `ravel` and `rav` into `$(go env GOPATH)/bin`. Make sure that
-directory is on your `PATH`.
+directory is on your `PATH`. Every [release](https://github.com/airstate/ravelrepo/releases)
+also has the binaries as `.tar.gz` files with SHA-256 sums.
 
 - **macOS** watches files with FSEvents, a C API, so the build needs cgo and the
   Xcode command line tools (`xcode-select --install`). Go turns cgo on by
   default when a C compiler is present.
 - **Linux** needs no cgo: `CGO_ENABLED=0` builds a static binary.
-- To use ravel in a team repo, pin one version for everybody. See
-  [docs/pinning.md](docs/pinning.md).
+- To pin one version for a team, see [docs/pinning.md](docs/pinning.md).
 
 Check the install:
 

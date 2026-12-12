@@ -60,9 +60,17 @@ go build -o /tmp/ravel ./cmd/ravel && (cd ~/your-workspace && /tmp/ravel run bui
 
 ## Releases
 
-A release is a `vX.Y.Z` tag on `main`. `go install
-github.com/airstate/ravelrepo/cmd/...@vX.Y.Z` builds it from the Go module
-proxy; there are no prebuilt binaries. Before tagging, move the entries under
+A release is a `vX.Y.Z` tag on `main`. Pushing it runs
+[release.yml](../.github/workflows/release.yml), which builds the four binaries
+on macOS (`scripts/build-npm.sh`), attaches them to a GitHub release, and
+publishes the npm packages (`scripts/publish-npm.sh`): `@ravelrepo/<os>-<arch>`
+with one binary each, then `ravelrepo`, whose launcher `exec`s the binary of
+the installed platform package. `go install …@vX.Y.Z` works from the tag
+through the Go module proxy.
+
+To publish by hand from a Mac: `sh scripts/build-npm.sh vX.Y.Z && sh
+scripts/publish-npm.sh`. Published versions are skipped, so either path can
+run after the other. Before tagging, move the entries under
 "Unreleased" in [CHANGELOG.md](../CHANGELOG.md) to the new version. A change
 to the hash inputs, the state layout or the cache format is called out there,
 because it makes the first run after an upgrade rebuild.

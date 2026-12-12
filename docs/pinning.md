@@ -1,11 +1,26 @@
 # Pinning a version for a team
 
 A repo that runs its tasks through ravel should pin one ravel version, so every
-developer and CI job decides "up to date" the same way. Go's `go install
-…@version` installs an exact release, and a small shim in your repo makes that
-automatic.
+developer and CI job decides "up to date" the same way.
 
-## The shim
+## With npm (simplest)
+
+Add the package with an exact version at the workspace root:
+
+```json
+{"devDependencies": {"ravelrepo": "0.1.1"}}
+```
+
+`pnpm install` puts `rav` and `ravel` in `node_modules/.bin`, and the lockfile
+pins the binary's hash. CI and Docker images need no Go. To upgrade, change the
+version and install.
+
+## With Go: a shim
+
+Without npm, Go's `go install …@version` installs an exact release, and a small
+shim in your repo makes that automatic.
+
+### The shim
 
 Copy [examples/ravel.sh](../examples/ravel.sh) into your repo, for example as
 `tools/ravel.sh`, and set `version` at its top. On each call it:
@@ -21,7 +36,7 @@ Copy [examples/ravel.sh](../examples/ravel.sh) into your repo, for example as
 The first call prints `ravel: installing … (once per version)`. Later calls add
 only the cost of a shell start.
 
-## Wiring it into pnpm
+### Wiring the shim into pnpm
 
 Make the shim a workspace package's `bin`, so `pnpm rav` and
 `node_modules/.bin/rav` work after `pnpm install`:
@@ -42,7 +57,7 @@ graph.
 The shim never runs from a pnpm lifecycle script, so `pnpm install` in a Docker
 image or a CI job needs no Go. Only a call to `rav` does.
 
-## CI
+### CI
 
 Install Go before the first `rav` call, and cache Go's module and build caches
 with the shim as the key, so a version change rebuilds once:
@@ -66,7 +81,7 @@ one output cache serve them all. Run the container with an init process
 ## Upgrading
 
 1. Read the [changelog](../CHANGELOG.md) for the new version.
-2. Change `version` in the shim.
+2. Change the version in `package.json`, or `version` in the shim.
 3. Run `rav --version` once to install it, then your usual tasks.
 
 A new version may change how task hashes are computed. The first run after an

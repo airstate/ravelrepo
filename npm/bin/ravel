@@ -1,0 +1,42 @@
+#!/bin/sh
+# Runs the ravel binary built for this platform. exec, so ravel itself gets
+# every signal and its exit code reaches the caller unchanged.
+set -eu
+script=$0
+while [ -L "$script" ]; do
+	target=$(readlink "$script")
+	case $target in
+	/*) script=$target ;;
+	*) script=$(dirname "$script")/$target ;;
+	esac
+done
+package_dir=$(cd "$(dirname "$script")/.." && pwd -P)
+
+case $(uname -s) in
+Darwin) os=darwin ;;
+Linux) os=linux ;;
+*)
+	echo "ravel: $(uname -s) is not supported; ravel runs on macOS and Linux" >&2
+	exit 3
+	;;
+esac
+case $(uname -m) in
+x86_64 | amd64) arch=x64 ;;
+arm64 | aarch64) arch=arm64 ;;
+*)
+	echo "ravel: $(uname -m) is not supported; ravel ships x64 and arm64 binaries" >&2
+	exit 3
+	;;
+esac
+
+# The binary comes in an optional dependency, @ravelrepo/<os>-<arch>. npm and
+# pnpm put it beside this package (node_modules/@ravelrepo/...), or, when it
+# could not be hoisted, inside it.
+for binary in \
+	"$package_dir/../@ravelrepo/$os-$arch/bin/ravel" \
+	"$package_dir/node_modules/@ravelrepo/$os-$arch/bin/ravel"; do
+	[ -x "$binary" ] && exec "$binary" "$@"
+done
+echo "ravel: @ravelrepo/$os-$arch is not installed. Reinstall without --no-optional / --omit=optional," >&2
+echo "ravel: or check that your package manager installs optional dependencies for this platform." >&2
+exit 3

@@ -1,12 +1,34 @@
 {
     "name": "ravelrepo",
-    "version": "0.0.0",
-    "description": "Placeholder for ravel, a task runner for pnpm workspaces. Install it with go install; see the repository.",
+    "version": "0.1.1-dev",
+    "description": "A task runner for pnpm workspaces: runs, caches and watches package scripts, and only ever the graph you selected.",
     "license": "MIT",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/airstate/ravelrepo.git"
     },
     "homepage": "https://github.com/airstate/ravelrepo#readme",
-    "files": ["README.md"]
+    "bugs": "https://github.com/airstate/ravelrepo/issues",
+    "keywords": [
+        "monorepo",
+        "pnpm",
+        "workspace",
+        "task-runner",
+        "turborepo",
+        "watch",
+        "cache"
+    ],
+    "bin": {
+        "ravel": "bin/ravel",
+        "rav": "bin/ravel"
+    },
+    "files": [
+        "bin/"
+    ],
+    "optionalDependencies": {
+        "@ravelrepo/darwin-arm64": "0.0.0",
+        "@ravelrepo/darwin-x64": "0.0.0",
+        "@ravelrepo/linux-arm64": "0.0.0",
+        "@ravelrepo/linux-x64": "0.0.0"
+    }
 }
