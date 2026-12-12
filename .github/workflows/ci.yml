@@ -35,6 +35,11 @@ jobs:
         steps:
             - uses: actions/checkout@v4
 
+            # In a container the checkout belongs to another user, and git
+            # refuses it; go build stamps VCS info through git.
+            - if: matrix.container != ''
+              run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
             # The container job brings its own Go.
             - if: matrix.container == ''
               uses: actions/setup-go@v5
@@ -50,7 +55,7 @@ jobs:
               run: go vet ./...
 
             - name: go.mod and go.sum are tidy
-              run: go mod tidy && git -c safe.directory='*' diff --exit-code -- go.mod go.sum
+              run: go mod tidy && git diff --exit-code -- go.mod go.sum
 
             - name: Test
               run: go test -race -count=1 ./...
